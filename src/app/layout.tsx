@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     default: 'GlowBook — Beauty Center Management',
     template: '%s | GlowBook',
   },
-  description: 'Modern appointment management for beauty centers',
+  description: 'La gestion des rendez-vous pour les centres esthétiques',
 }
 
 export default function RootLayout({
@@ -27,7 +27,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
-      lang="en"
+      lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
