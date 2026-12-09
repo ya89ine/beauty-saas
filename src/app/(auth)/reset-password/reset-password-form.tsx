@@ -50,7 +50,7 @@ export function ResetPasswordForm() {
     return (
       <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
-        <span>Verifying your reset link…</span>
+        <span>Vérification du lien…</span>
       </div>
     )
   }
@@ -65,14 +65,14 @@ export function ResetPasswordForm() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {exchangeError ??
-              'Your reset link is invalid or has expired. Request a new one to continue.'}
+              'Ce lien est invalide ou a expiré. Demandez-en un nouveau.'}
           </span>
         </div>
         <Link
           href="/forgot-password"
           className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
         >
-          Request a new link
+          Demander un nouveau lien
         </Link>
       </div>
     )
@@ -92,11 +92,11 @@ export function ResetPasswordForm() {
       )}
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password" className="text-xs font-medium">New password</Label>
+        <Label htmlFor="password" className="text-xs font-medium">Nouveau mot de passe</Label>
         <PasswordInput
           id="password"
           name="password"
-          placeholder="At least 8 characters"
+          placeholder="8 caractères minimum"
           autoComplete="new-password"
           minLength={8}
           required
@@ -105,11 +105,11 @@ export function ResetPasswordForm() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="confirm_password" className="text-xs font-medium">Confirm password</Label>
+        <Label htmlFor="confirm_password" className="text-xs font-medium">Confirmer le mot de passe</Label>
         <PasswordInput
           id="confirm_password"
           name="confirm_password"
-          placeholder="Re-enter your new password"
+          placeholder="Retapez le nouveau mot de passe"
           autoComplete="new-password"
           minLength={8}
           required
@@ -118,7 +118,7 @@ export function ResetPasswordForm() {
       </div>
 
       <Button type="submit" className="mt-1 h-10 w-full text-sm" disabled={pending}>
-        {pending ? 'Updating password…' : 'Update password'}
+        {pending ? 'Mise à jour…' : 'Mettre à jour le mot de passe'}
       </Button>
     </form>
   )
