@@ -1,50 +1,62 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import { Sparkles, MapPin, Phone, Mail } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent } from '@/components/ui/card'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { Sparkles, MapPin, Phone } from 'lucide-react'
 import { getServiceHex } from '@/lib/service-colors'
+import { normalizeHours, WEEKDAYS } from '@/lib/hours'
+import { clinicTz } from '@/lib/tz'
+import { BookingWidget } from './booking-widget'
 
-export async function generateMetadata(props: PageProps<'/book/[slug]'>): Promise<Metadata> {
-  const { slug } = await props.params
-  return { title: `Book an appointment` }
+export const dynamic = 'force-dynamic'
+
+type Params = { params: Promise<{ slug: string }> }
+
+async function loadClinic(slug: string) {
+  // Read on the server with the service role: visitors never query clinics
+  // directly, and only public fields are selected here.
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('clinics')
+    .select('id, name, phone, address, booking_enabled, opening_hours, timezone')
+    .eq('slug', slug)
+    .maybeSingle()
+  return data
 }
 
-export default async function PublicBookingPage(props: PageProps<'/book/[slug]'>) {
-  const { slug } = await props.params
-  const supabase = await createClient()
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { slug } = await params
+  const clinic = await loadClinic(slug)
+  return { title: clinic ? `Réserver — ${clinic.name}` : 'Réserver un rendez-vous' }
+}
 
-  const { data: clinic } = await supabase
-    .from('clinics')
-    .select('id, name, email, phone, address, booking_enabled')
-    .eq('slug', slug)
-    .single()
-
+export default async function PublicBookingPage({ params }: Params) {
+  const { slug } = await params
+  const clinic = await loadClinic(slug)
   if (!clinic || !clinic.booking_enabled) notFound()
 
-  const { data: services } = await supabase
+  const admin = createAdminClient()
+  const { data: services } = await admin
     .from('services')
-    .select('id, name, description, duration_minutes, price, currency, category, color')
+    .select('id, name, description, duration_minutes, price, category, color')
     .eq('clinic_id', clinic.id)
     .eq('is_active', true)
     .order('category')
     .order('name')
 
-  const grouped = groupByCategory(services ?? [])
+  const hours = normalizeHours(clinic.opening_hours)
+  const openDays = WEEKDAYS.filter((d) => hours[d] !== null)
 
   return (
     <div className="min-h-screen bg-muted/40">
-      {/* Header */}
       <header className="border-b bg-background">
-        <div className="mx-auto max-w-2xl px-6 py-8">
+        <div className="mx-auto max-w-2xl px-5 py-7">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
               <Sparkles className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
               <h1 className="text-xl font-semibold">{clinic.name}</h1>
-              <p className="text-sm text-muted-foreground">Online booking</p>
+              <p className="text-sm text-muted-foreground">Réservation en ligne</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground">
@@ -55,100 +67,35 @@ export default async function PublicBookingPage(props: PageProps<'/book/[slug]'>
               </span>
             )}
             {clinic.phone && (
-              <span className="flex items-center gap-1.5">
+              <a href={`tel:${clinic.phone}`} className="flex items-center gap-1.5 hover:text-foreground">
                 <Phone className="h-3.5 w-3.5" />
                 {clinic.phone}
-              </span>
-            )}
-            {clinic.email && (
-              <span className="flex items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5" />
-                {clinic.email}
-              </span>
+              </a>
             )}
           </div>
         </div>
       </header>
 
-      {/* Services */}
-      <main className="mx-auto max-w-2xl px-6 py-10">
-        <h2 className="mb-6 text-lg font-semibold">Choose a service</h2>
-
-        {services?.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-card py-16 text-center text-sm text-muted-foreground shadow-card">
-            No services available at the moment.
-          </div>
-        ) : (
-          <div className="flex flex-col gap-8">
-            {Object.entries(grouped).map(([category, items]) => (
-              <div key={category}>
-                {category !== '_' && (
-                  <h3 className="mb-3 text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                    {category}
-                  </h3>
-                )}
-                <div className="flex flex-col gap-3">
-                  {items.map((service) => (
-                    <Card
-                      key={service.id}
-                      className="cursor-pointer border shadow-sm transition-shadow hover:shadow-md"
-                    >
-                      <CardContent className="flex items-center justify-between gap-4 p-5">
-                        <div className="flex items-center gap-4">
-                          <div
-                            className="h-10 w-1 shrink-0 rounded-full"
-                            style={{ backgroundColor: getServiceHex(service) }}
-                          />
-                          <div>
-                            <p className="font-medium">{service.name}</p>
-                            {service.description && (
-                              <p className="mt-0.5 text-sm text-muted-foreground line-clamp-1">
-                                {service.description}
-                              </p>
-                            )}
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {service.duration_minutes} min
-                            </p>
-                          </div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <Badge variant="secondary" className="text-sm font-semibold">
-                            {service.currency} {Number(service.price).toFixed(2)}
-                          </Badge>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <main className="mx-auto max-w-2xl px-5 py-8">
+        <BookingWidget
+          slug={slug}
+          tz={clinicTz(clinic.timezone)}
+          openDays={openDays}
+          services={(services ?? []).map((s) => ({
+            id: s.id,
+            name: s.name,
+            description: s.description,
+            duration: s.duration_minutes,
+            price: Number(s.price),
+            category: s.category,
+            hex: getServiceHex(s),
+          }))}
+        />
       </main>
 
       <footer className="pb-8 text-center text-xs text-muted-foreground">
-        Powered by{' '}
-        <span className="font-medium text-foreground">GlowBook</span>
+        Propulsé par <span className="font-medium text-foreground">GlowBook</span>
       </footer>
     </div>
   )
-}
-
-type ServiceRow = {
-  id: string
-  name: string
-  description: string | null
-  duration_minutes: number
-  price: number
-  currency: string
-  category: string | null
-  color: string | null
-}
-
-function groupByCategory(services: ServiceRow[]): Record<string, ServiceRow[]> {
-  return services.reduce<Record<string, ServiceRow[]>>((acc, s) => {
-    const key = s.category ?? '_'
-    ;(acc[key] ??= []).push(s)
-    return acc
-  }, {})
 }
