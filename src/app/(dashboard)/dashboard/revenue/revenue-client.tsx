@@ -19,6 +19,7 @@ export type RevenueAppointment = {
   is_paid: boolean
   service: ServiceInfo | null
   staff: StaffInfo | null
+  readonly?: boolean
 }
 
 type StaffMember = { id: string; name: string }
@@ -29,11 +30,12 @@ interface Props {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  pending: 'Pending',
-  confirmed: 'Confirmed',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  no_show: 'No Show',
+  pending: 'En attente',
+  confirmed: 'Confirmé',
+  completed: 'Terminé',
+  cancelled: 'Annulé',
+  no_show: 'Absente',
+  payment: 'Paiement forfait',
 }
 
 function effectivePrice(apt: RevenueAppointment): number {
@@ -72,9 +74,9 @@ function SummaryCard({
         <p className="text-3xl font-bold leading-none tracking-tight tabular-nums">{formatDH(total)}</p>
         <p className="mt-1.5 text-xs text-muted-foreground">{label}</p>
         <div className="mt-1 flex gap-3 text-xs">
-          <span className="text-emerald-600">{formatDH(paid)} paid</span>
+          <span className="text-emerald-600">{formatDH(paid)} payés</span>
           {unpaid > 0 && (
-            <span className="text-amber-600">{formatDH(unpaid)} unpaid</span>
+            <span className="text-amber-600">{formatDH(unpaid)} non payés</span>
           )}
         </div>
       </div>
@@ -243,27 +245,27 @@ export function RevenueClient({ appointments, staffList }: Props) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Revenue</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Chiffre d’affaires</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Track payments and appointment revenue
+          Séances à l’unité et paiements des forfaits
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <SummaryCard
-          label="Today"
+          label="Aujourd’hui"
           total={sumForPeriod(startToday, endToday)}
           paid={sumForPeriod(startToday, endToday, true)}
           accentIndex={0}
         />
         <SummaryCard
-          label="This Week"
+          label="Cette semaine"
           total={sumForPeriod(startWeek, endToday)}
           paid={sumForPeriod(startWeek, endToday, true)}
           accentIndex={1}
         />
         <SummaryCard
-          label="This Month"
+          label="Ce mois-ci"
           total={sumForPeriod(startMonth, endMonth)}
           paid={sumForPeriod(startMonth, endMonth, true)}
           accentIndex={2}
@@ -272,7 +274,7 @@ export function RevenueClient({ appointments, staffList }: Props) {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">From</label>
+          <label className="text-xs text-muted-foreground">Du</label>
           <input
             type="date"
             value={filterFrom}
@@ -281,7 +283,7 @@ export function RevenueClient({ appointments, staffList }: Props) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">To</label>
+          <label className="text-xs text-muted-foreground">Au</label>
           <input
             type="date"
             value={filterTo}
@@ -290,13 +292,13 @@ export function RevenueClient({ appointments, staffList }: Props) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Staff</label>
+          <label className="text-xs text-muted-foreground">Praticienne</label>
           <select
             value={filterStaff}
             onChange={(e) => setFilterStaff(e.target.value)}
             className="h-9 rounded-md border px-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
           >
-            <option value="">All staff</option>
+            <option value="">Toute l’équipe</option>
             {staffList.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -305,7 +307,7 @@ export function RevenueClient({ appointments, staffList }: Props) {
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Payment</label>
+          <label className="text-xs text-muted-foreground">Paiement</label>
           <select
             value={filterStatus}
             onChange={(e) =>
@@ -313,9 +315,9 @@ export function RevenueClient({ appointments, staffList }: Props) {
             }
             className="h-9 rounded-md border px-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
           >
-            <option value="all">All</option>
-            <option value="paid">Paid only</option>
-            <option value="unpaid">Unpaid only</option>
+            <option value="all">Tout</option>
+            <option value="paid">Payé</option>
+            <option value="unpaid">Non payé</option>
           </select>
         </div>
       </div>
@@ -325,12 +327,12 @@ export function RevenueClient({ appointments, staffList }: Props) {
           <thead>
             <tr className="border-b bg-muted/40 hover:bg-muted/40">
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Date</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Client</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Service</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Staff</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Price</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Paid</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Cliente</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Prestation</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Praticienne</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Statut</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Montant</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payé</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -340,14 +342,14 @@ export function RevenueClient({ appointments, staffList }: Props) {
                   colSpan={7}
                   className="py-12 text-center text-muted-foreground"
                 >
-                  No appointments in this period
+                  Aucune opération sur cette période
                 </td>
               </tr>
             )}
             {filtered.map((apt) => (
               <tr key={apt.id} className="hover:bg-muted/30">
                 <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                  {format(parseISO(apt.starts_at), 'dd MMM, HH:mm')}
+                  {format(parseISO(apt.starts_at), 'dd/MM/yyyy HH:mm')}
                 </td>
                 <td className="px-4 py-3 font-medium">{apt.client_name}</td>
                 <td className="px-4 py-3 text-muted-foreground">
@@ -361,6 +363,7 @@ export function RevenueClient({ appointments, staffList }: Props) {
                     apt.status === 'completed' ? 'bg-blue-50 text-blue-700'
                     : apt.status === 'confirmed' ? 'bg-emerald-50 text-emerald-700'
                     : apt.status === 'pending' ? 'bg-amber-50 text-amber-700'
+                    : apt.status === 'payment' ? 'bg-violet-50 text-violet-700'
                     : 'bg-muted text-muted-foreground'
                   }`}>
                     <span className={`h-1.5 w-1.5 rounded-full ${
@@ -373,10 +376,15 @@ export function RevenueClient({ appointments, staffList }: Props) {
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <PriceCell apt={apt} onSave={handlePriceChange} />
+                  {apt.readonly ? (
+                    <span className="font-medium">{formatDH(effectivePrice(apt))}</span>
+                  ) : (
+                    <PriceCell apt={apt} onSave={handlePriceChange} />
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <button
+                    disabled={apt.readonly}
                     onClick={() => handleTogglePaid(apt)}
                     className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
                       apt.is_paid
@@ -394,8 +402,7 @@ export function RevenueClient({ appointments, staffList }: Props) {
             <tfoot>
               <tr className="border-t-2 bg-muted/50">
                 <td colSpan={5} className="px-4 py-3 font-medium">
-                  {filtered.length} appointment
-                  {filtered.length !== 1 ? 's' : ''}
+                  {filtered.length} opération{filtered.length !== 1 ? 's' : ''}
                 </td>
                 <td className="px-4 py-3 font-bold">
                   {formatDH(filteredTotal)}
@@ -403,11 +410,11 @@ export function RevenueClient({ appointments, staffList }: Props) {
                 <td className="px-4 py-3">
                   <div className="text-xs">
                     <div className="font-medium text-emerald-600">
-                      {formatDH(filteredPaid)} paid
+                      {formatDH(filteredPaid)} payés
                     </div>
                     {filteredUnpaid > 0 && (
                       <div className="text-amber-600">
-                        {formatDH(filteredUnpaid)} unpaid
+                        {formatDH(filteredUnpaid)} non payés
                       </div>
                     )}
                   </div>
