@@ -39,10 +39,10 @@ type SortKey = 'appointments' | 'revenue' | 'clients'
 type SortDir = 'asc' | 'desc'
 
 const PERIOD_LABELS: Record<Period, string> = {
-  today: 'Today',
-  week: 'This Week',
-  month: 'This Month',
-  custom: 'Custom',
+  today: 'Aujourd’hui',
+  week: 'Cette semaine',
+  month: 'Ce mois-ci',
+  custom: 'Personnalisé',
 }
 
 const UNASSIGNED_ID = '__unassigned__'
@@ -165,14 +165,14 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
       }
     }
 
-    // FIX 4: Unassigned row — show when "All staff" or "Unassigned" filter selected
+    // FIX 4: Unassigned row — show when "Toute l’équipe" or "Non attribué" filter selected
     const showUnassigned = !showingSpecificStaff
     if (showUnassigned) {
       const unassignedApts = appointments.filter(
         (a) => a.staff_id === null && inPeriod(a),
       )
       if (unassignedApts.length > 0) {
-        rows.push(buildRow(UNASSIGNED_ID, 'Unassigned', '', true, unassignedApts))
+        rows.push(buildRow(UNASSIGNED_ID, 'Non attribué', '', true, unassignedApts))
       }
     }
 
@@ -226,16 +226,16 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Staff Performance</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Performance de l’équipe</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Completed appointments, revenue, and clients per staff member
+          Rendez-vous terminés, chiffre d’affaires et clientes par membre
         </p>
       </div>
 
       {/* Controls */}
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">Period</span>
+          <span className="text-xs text-muted-foreground">Période</span>
           <div className="flex overflow-hidden rounded-md border">
             {(Object.keys(PERIOD_LABELS) as Period[]).map((p, i, arr) => (
               <button
@@ -258,7 +258,7 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
         {period === 'custom' && (
           <>
             <div className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">From</span>
+              <span className="text-xs text-muted-foreground">Du</span>
               <input
                 type="date"
                 value={customFrom}
@@ -267,7 +267,7 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">To</span>
+              <span className="text-xs text-muted-foreground">Au</span>
               <input
                 type="date"
                 value={customTo}
@@ -280,20 +280,20 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
 
         {(staffList.length > 1 || hasUnassignedInData) && (
           <div className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Staff</span>
+            <span className="text-xs text-muted-foreground">Équipe</span>
             <select
               value={filterStaffId}
               onChange={(e) => setFilterStaffId(e.target.value)}
               className="h-9 rounded-md border px-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
             >
-              <option value="">All staff</option>
+              <option value="">Toute l’équipe</option>
               {staffList.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
               {hasUnassignedInData && (
-                <option value={UNASSIGNED_ID}>Unassigned</option>
+                <option value={UNASSIGNED_ID}>Non attribué</option>
               )}
             </select>
           </div>
@@ -303,7 +303,7 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
       {staffList.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No active staff members found.
+            Aucun membre actif.
           </CardContent>
         </Card>
       ) : (
@@ -311,26 +311,26 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/40 hover:bg-muted/40">
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Staff</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Équipe</th>
                 <th
                   className="cursor-pointer select-none px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
                   onClick={() => toggleSort('appointments')}
                 >
-                  Appointments
+                  Rendez-vous
                   <SortIcon col="appointments" sortKey={sortKey} sortDir={sortDir} />
                 </th>
                 <th
                   className="cursor-pointer select-none px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
                   onClick={() => toggleSort('revenue')}
                 >
-                  Revenue
+                  Chiffre d’affaires
                   <SortIcon col="revenue" sortKey={sortKey} sortDir={sortDir} />
                 </th>
                 <th
                   className="cursor-pointer select-none px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
                   onClick={() => toggleSort('clients')}
                 >
-                  Clients Served
+                  Clientes servies
                   <SortIcon col="clients" sortKey={sortKey} sortDir={sortDir} />
                 </th>
               </tr>
@@ -342,7 +342,7 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
                     colSpan={4}
                     className="py-12 text-center text-sm text-muted-foreground"
                   >
-                    No completed appointments found for this period.
+                    Aucun rendez-vous terminé sur cette période.
                   </td>
                 </tr>
               )}
@@ -396,7 +396,7 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
                       <span className="block text-xl font-bold tabular-nums">
                         {s.appointmentCount}
                       </span>
-                      <span className="text-xs text-muted-foreground">sessions</span>
+                      <span className="text-xs text-muted-foreground">séances</span>
                     </td>
 
                     <td className="px-4 py-4 text-center">
@@ -407,14 +407,14 @@ export function StaffPerformanceClient({ staffList, appointments }: Props) {
                       >
                         {formatDH(s.revenue)}
                       </span>
-                      <span className="text-xs text-muted-foreground">generated</span>
+                      <span className="text-xs text-muted-foreground">générés</span>
                     </td>
 
                     <td className="px-4 py-4 text-center">
                       <span className="block text-xl font-bold tabular-nums">
                         {s.clientsServed}
                       </span>
-                      <span className="text-xs text-muted-foreground">unique clients</span>
+                      <span className="text-xs text-muted-foreground">clientes</span>
                     </td>
                   </tr>
                 )
