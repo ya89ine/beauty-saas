@@ -7,7 +7,7 @@ import { getAuthorizedClinic } from '@/lib/get-clinic'
 type Result = { error?: string; success?: boolean }
 
 export async function createPackage(formData: FormData): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
@@ -19,10 +19,10 @@ export async function createPackage(formData: FormData): Promise<Result> {
   const totalSessions = parseInt(formData.get('total_sessions') as string) || 1
   const notes = (formData.get('notes') as string) || null
 
-  if (!clientId) return { error: 'Client is required' }
-  if (!serviceId) return { error: 'Please select a service for this package' }
-  if (!packageName) return { error: 'Package name is required' }
-  if (totalSessions < 1) return { error: 'Sessions must be at least 1' }
+  if (!clientId) return { error: 'La cliente est obligatoire' }
+  if (!serviceId) return { error: 'Choisissez une prestation pour ce forfait' }
+  if (!packageName) return { error: 'Le nom du forfait est obligatoire' }
+  if (totalSessions < 1) return { error: 'Il faut au moins 1 séance' }
 
   const admin = createAdminClient()
 
@@ -33,7 +33,7 @@ export async function createPackage(formData: FormData): Promise<Result> {
     .eq('id', clientId)
     .eq('clinic_id', clinicId)
     .maybeSingle()
-  if (!clientRow) return { error: 'Client not found' }
+  if (!clientRow) return { error: 'Cliente introuvable' }
 
   // Verify the service belongs to this clinic — appointments derive their
   // service_id from this package, so the link must be authoritative.
@@ -43,7 +43,7 @@ export async function createPackage(formData: FormData): Promise<Result> {
     .eq('id', serviceId)
     .eq('clinic_id', clinicId)
     .maybeSingle()
-  if (!svcRow) return { error: 'Service not found' }
+  if (!svcRow) return { error: 'Prestation introuvable' }
 
   const { data: pkg, error } = await admin
     .from('treatment_packages')
@@ -60,7 +60,7 @@ export async function createPackage(formData: FormData): Promise<Result> {
     .select('id')
     .single()
 
-  if (error) return { error: 'Failed to create package' }
+  if (error) return { error: 'Impossible de créer le forfait' }
 
   if (initialPayment > 0 && pkg) {
     const method = (formData.get('payment_method') as string) || 'cash'
@@ -69,7 +69,7 @@ export async function createPackage(formData: FormData): Promise<Result> {
       clinic_id: clinicId,
       amount: initialPayment,
       payment_method: method,
-      notes: 'Initial payment',
+      notes: 'Premier paiement',
     })
   }
 
@@ -79,7 +79,7 @@ export async function createPackage(formData: FormData): Promise<Result> {
 }
 
 export async function updatePackage(id: string, formData: FormData): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
@@ -89,8 +89,8 @@ export async function updatePackage(id: string, formData: FormData): Promise<Res
   const totalSessions = parseInt(formData.get('total_sessions') as string) || 1
   const notes = (formData.get('notes') as string) || null
 
-  if (!serviceId) return { error: 'Please select a service for this package' }
-  if (!packageName) return { error: 'Package name is required' }
+  if (!serviceId) return { error: 'Choisissez une prestation pour ce forfait' }
+  if (!packageName) return { error: 'Le nom du forfait est obligatoire' }
 
   const admin = createAdminClient()
 
@@ -102,7 +102,7 @@ export async function updatePackage(id: string, formData: FormData): Promise<Res
     .eq('id', serviceId)
     .eq('clinic_id', clinicId)
     .maybeSingle()
-  if (!svcRow) return { error: 'Service not found' }
+  if (!svcRow) return { error: 'Prestation introuvable' }
 
   const { error } = await admin
     .from('treatment_packages')
@@ -116,7 +116,7 @@ export async function updatePackage(id: string, formData: FormData): Promise<Res
     .eq('id', id)
     .eq('clinic_id', clinicId)
 
-  if (error) return { error: 'Failed to update package' }
+  if (error) return { error: 'Impossible de modifier le forfait' }
 
   revalidatePath('/dashboard/packages')
   revalidatePath('/dashboard/revenue')
@@ -124,7 +124,7 @@ export async function updatePackage(id: string, formData: FormData): Promise<Res
 }
 
 export async function cancelPackage(id: string): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
@@ -135,14 +135,14 @@ export async function cancelPackage(id: string): Promise<Result> {
     .eq('id', id)
     .eq('clinic_id', clinicId)
 
-  if (error) return { error: 'Failed to cancel package' }
+  if (error) return { error: 'Impossible d’annuler le forfait' }
 
   revalidatePath('/dashboard/packages')
   return { success: true }
 }
 
 export async function addPackagePayment(packageId: string, formData: FormData): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
@@ -153,7 +153,7 @@ export async function addPackagePayment(packageId: string, formData: FormData): 
   const method = (formData.get('payment_method') as string) || 'cash'
   const notes = (formData.get('notes') as string) || null
 
-  if (isNaN(amount) || amount <= 0) return { error: 'Amount must be greater than 0' }
+  if (isNaN(amount) || amount <= 0) return { error: 'Le montant doit être supérieur à 0' }
 
   const admin = createAdminClient()
 
@@ -165,7 +165,7 @@ export async function addPackagePayment(packageId: string, formData: FormData): 
     .eq('clinic_id', clinicId)
     .single()
 
-  if (!pkg) return { error: 'Package not found' }
+  if (!pkg) return { error: 'Forfait introuvable' }
 
   const { error: payErr } = await admin.from('package_payments').insert({
     package_id: packageId,
@@ -176,7 +176,7 @@ export async function addPackagePayment(packageId: string, formData: FormData): 
     notes,
   })
 
-  if (payErr) return { error: 'Failed to record payment' }
+  if (payErr) return { error: 'Impossible d’enregistrer le paiement' }
 
   await admin
     .from('treatment_packages')
@@ -190,7 +190,7 @@ export async function addPackagePayment(packageId: string, formData: FormData): 
 }
 
 export async function manualIncrementSession(packageId: string): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
@@ -203,9 +203,9 @@ export async function manualIncrementSession(packageId: string): Promise<Result>
     .eq('clinic_id', clinicId)
     .single()
 
-  if (!pkg) return { error: 'Package not found' }
+  if (!pkg) return { error: 'Forfait introuvable' }
   if (pkg.completed_sessions >= pkg.total_sessions)
-    return { error: 'All sessions already completed' }
+    return { error: 'Toutes les séances sont déjà faites' }
 
   const newCompleted = pkg.completed_sessions + 1
   const { error } = await admin
@@ -217,7 +217,7 @@ export async function manualIncrementSession(packageId: string): Promise<Result>
     .eq('id', packageId)
     .eq('clinic_id', clinicId)
 
-  if (error) return { error: 'Failed to update session count' }
+  if (error) return { error: 'Impossible de mettre à jour les séances' }
 
   revalidatePath('/dashboard/packages')
   return { success: true }

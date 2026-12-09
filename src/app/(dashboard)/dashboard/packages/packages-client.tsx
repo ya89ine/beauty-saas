@@ -77,19 +77,19 @@ function formatDH(n: number) {
 
 const STATUS_CFG = {
   active: {
-    label: 'Active',
+    label: 'Actif',
     variant: 'default' as const,
     Icon: Clock,
     color: 'text-emerald-600',
   },
   completed: {
-    label: 'Completed',
+    label: 'Terminé',
     variant: 'secondary' as const,
     Icon: CheckCircle2,
     color: 'text-blue-600',
   },
   cancelled: {
-    label: 'Cancelled',
+    label: 'Annulé',
     variant: 'destructive' as const,
     Icon: XCircle,
     color: 'text-slate-500',
@@ -97,10 +97,10 @@ const STATUS_CFG = {
 }
 
 const METHOD_LABELS: Record<string, string> = {
-  cash: 'Cash',
-  card: 'Card',
-  transfer: 'Transfer',
-  cheque: 'Cheque',
+  cash: 'Espèces',
+  card: 'Carte',
+  transfer: 'Virement',
+  cheque: 'Chèque',
 }
 
 // ─── Session progress bar ─────────────────────────────────────────────────────
@@ -160,7 +160,7 @@ function PackageDetailDialog({
         setPayError(result.error)
         return
       }
-      toast.success('Payment recorded')
+      toast.success('Paiement enregistré')
       setShowPayForm(false)
       router.refresh()
     })
@@ -173,20 +173,20 @@ function PackageDetailDialog({
         toast.error(result.error)
         return
       }
-      toast.success('Session marked as completed')
+      toast.success('Séance marquée comme faite')
       router.refresh()
     })
   }
 
   function handleCancel() {
-    if (!confirm(`Cancel "${pkg.package_name}"? This cannot be undone.`)) return
+    if (!confirm(`Annuler le forfait « ${pkg.package_name} » ? Cette action est définitive.`)) return
     startTransition(async () => {
       const result = await cancelPackage(pkg.id)
       if (result.error) {
         toast.error(result.error)
         return
       }
-      toast.success('Package cancelled')
+      toast.success('Forfait annulé')
       onClose()
       router.refresh()
     })
@@ -224,7 +224,7 @@ function PackageDetailDialog({
           {/* Stats grid */}
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg border bg-muted/30 p-3">
-              <p className="text-xs text-muted-foreground">Sessions</p>
+              <p className="text-xs text-muted-foreground">Séances</p>
               <p className="mt-1 text-xl font-bold">
                 {remainingSessions}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
@@ -237,7 +237,7 @@ function PackageDetailDialog({
               />
             </div>
             <div className="rounded-lg border bg-muted/30 p-3">
-              <p className="text-xs text-muted-foreground">Balance</p>
+              <p className="text-xs text-muted-foreground">Reste à payer</p>
               <p
                 className={`mt-1 text-xl font-bold ${remaining > 0 ? 'text-amber-600' : 'text-emerald-600'}`}
               >
@@ -259,7 +259,7 @@ function PackageDetailDialog({
                 onClick={handleIncrementSession}
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Mark Session Done
+                Marquer une séance faite
               </Button>
               <Button
                 size="sm"
@@ -268,7 +268,7 @@ function PackageDetailDialog({
                 disabled={isPending}
               >
                 <Plus className="h-4 w-4" />
-                Add Payment
+                Ajouter un paiement
               </Button>
               <Button
                 size="sm"
@@ -277,7 +277,7 @@ function PackageDetailDialog({
                 onClick={onEdit}
                 disabled={isPending}
               >
-                Edit Package
+                Modifier le forfait
               </Button>
               <Button
                 size="sm"
@@ -286,7 +286,7 @@ function PackageDetailDialog({
                 onClick={handleCancel}
                 disabled={isPending}
               >
-                Cancel Package
+                Annuler le forfait
               </Button>
             </div>
           )}
@@ -297,7 +297,7 @@ function PackageDetailDialog({
               onSubmit={handleAddPayment}
               className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4"
             >
-              <p className="text-sm font-medium">Record Payment</p>
+              <p className="text-sm font-medium">Enregistrer un paiement</p>
               {payError && (
                 <div className="rounded border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                   {payError}
@@ -305,7 +305,7 @@ function PackageDetailDialog({
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <Label className="text-xs">Amount (DH) *</Label>
+                  <Label className="text-xs">Montant (DH) *</Label>
                   <Input
                     name="amount"
                     type="number"
@@ -328,29 +328,29 @@ function PackageDetailDialog({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <Label className="text-xs">Method</Label>
+                  <Label className="text-xs">Moyen de paiement</Label>
                   <select
                     name="payment_method"
                     className="h-8 rounded-md border px-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
                   >
-                    <option value="cash">Cash</option>
-                    <option value="card">Card</option>
-                    <option value="transfer">Transfer</option>
-                    <option value="cheque">Cheque</option>
+                    <option value="cash">Espèces</option>
+                    <option value="card">Carte</option>
+                    <option value="transfer">Virement</option>
+                    <option value="cheque">Chèque</option>
                   </select>
                 </div>
                 <div className="flex flex-col gap-1">
                   <Label className="text-xs">Notes</Label>
                   <Input
                     name="notes"
-                    placeholder="Optional"
+                    placeholder="Optionnel"
                     className="h-8 text-sm"
                   />
                 </div>
               </div>
               <div className="flex gap-2">
                 <Button type="submit" size="sm" disabled={isPending}>
-                  {isPending ? 'Saving…' : 'Save Payment'}
+                  {isPending ? 'Enregistrement…' : 'Save Payment'}
                 </Button>
                 <Button
                   type="button"
@@ -358,7 +358,7 @@ function PackageDetailDialog({
                   variant="ghost"
                   onClick={() => setShowPayForm(false)}
                 >
-                  Cancel
+                  Annuler
                 </Button>
               </div>
             </form>
@@ -367,7 +367,7 @@ function PackageDetailDialog({
           {/* Payments history */}
           <div>
             <p className="mb-2 text-sm font-medium">
-              Payment History
+              Historique des paiements
               {pkgPayments.length > 0 && (
                 <span className="ml-2 text-xs text-muted-foreground">
                   ({pkgPayments.length})
@@ -375,7 +375,7 @@ function PackageDetailDialog({
               )}
             </p>
             {pkgPayments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No payments yet.</p>
+              <p className="text-sm text-muted-foreground">Aucun paiement pour le moment.</p>
             ) : (
               <div className="divide-y rounded-lg border text-sm">
                 {pkgPayments.map((p) => (
@@ -406,7 +406,7 @@ function PackageDetailDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Close
+            Fermer
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -440,7 +440,7 @@ function PackageFormDialog({
     // Service is the link that appointments rely on (their service_id is
     // derived from the package), so block the save before we round-trip.
     if (!((fd.get('service_id') as string) || '').trim()) {
-      setFormError('Please select a service for this package')
+      setFormError('Choisissez une prestation pour ce forfait')
       return
     }
     startTransition(async () => {
@@ -452,7 +452,7 @@ function PackageFormDialog({
         return
       }
       onOpenChange(false)
-      toast.success(editing ? 'Package updated' : 'Package created')
+      toast.success(editing ? 'Forfait modifié' : 'Forfait créé')
       router.refresh()
     })
   }
@@ -462,7 +462,7 @@ function PackageFormDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {editing ? 'Edit Package' : 'New Treatment Package'}
+            {editing ? 'Modifier le forfait' : 'New Treatment Package'}
           </DialogTitle>
         </DialogHeader>
 
@@ -480,14 +480,14 @@ function PackageFormDialog({
 
           {!editing && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="client_id">Client *</Label>
+              <Label htmlFor="client_id">Cliente *</Label>
               <select
                 id="client_id"
                 name="client_id"
                 required
                 className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
               >
-                <option value="">Select client</option>
+                <option value="">Choisir la cliente</option>
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -499,18 +499,18 @@ function PackageFormDialog({
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="package_name">Package name *</Label>
+            <Label htmlFor="package_name">Nom du forfait *</Label>
             <Input
               id="package_name"
               name="package_name"
               required
               defaultValue={editing?.package_name}
-              placeholder="Laser Full Legs — 8 sessions"
+              placeholder="Laser jambes complètes — 8 séances"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="service_id">Service *</Label>
+            <Label htmlFor="service_id">Prestation *</Label>
             <select
               id="service_id"
               name="service_id"
@@ -518,7 +518,7 @@ function PackageFormDialog({
               defaultValue={editing?.service_id ?? ''}
               className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
             >
-              <option value="" disabled>Select a service</option>
+              <option value="" disabled>Choisir une prestation</option>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -526,13 +526,13 @@ function PackageFormDialog({
               ))}
             </select>
             <p className="text-[11px] text-muted-foreground">
-              Appointments inherit the service from this package.
+              Les rendez-vous de ce forfait utilisent cette prestation.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="total_price">Total price (DH) *</Label>
+              <Label htmlFor="total_price">Prix total (DH) *</Label>
               <Input
                 id="total_price"
                 name="total_price"
@@ -545,7 +545,7 @@ function PackageFormDialog({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="total_sessions">Total sessions *</Label>
+              <Label htmlFor="total_sessions">Nombre de séances *</Label>
               <Input
                 id="total_sessions"
                 name="total_sessions"
@@ -561,7 +561,7 @@ function PackageFormDialog({
           {!editing && (
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="initial_payment">Initial payment (DH)</Label>
+                <Label htmlFor="initial_payment">Premier paiement (DH)</Label>
                 <Input
                   id="initial_payment"
                   name="initial_payment"
@@ -573,16 +573,16 @@ function PackageFormDialog({
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="payment_method">Payment method</Label>
+                <Label htmlFor="payment_method">Moyen de paiement</Label>
                 <select
                   id="payment_method"
                   name="payment_method"
                   className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
                 >
-                  <option value="cash">Cash</option>
-                  <option value="card">Card</option>
-                  <option value="transfer">Transfer</option>
-                  <option value="cheque">Cheque</option>
+                  <option value="cash">Espèces</option>
+                  <option value="card">Carte</option>
+                  <option value="transfer">Virement</option>
+                  <option value="cheque">Chèque</option>
                 </select>
               </div>
             </div>
@@ -594,7 +594,7 @@ function PackageFormDialog({
               id="notes"
               name="notes"
               defaultValue={editing?.notes ?? ''}
-              placeholder="Zones treated, skin type, special instructions…"
+              placeholder="Zones traitées, type de peau, instructions…"
             />
           </div>
         </form>
@@ -606,10 +606,10 @@ function PackageFormDialog({
             disabled={isPending}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            Annuler
           </Button>
           <Button type="submit" form="pkg-form" disabled={isPending}>
-            {isPending ? 'Saving…' : editing ? 'Save Changes' : 'Create Package'}
+            {isPending ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Créer le forfait'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -661,15 +661,15 @@ export function PackagesClient({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">
-            Treatment Packages
+            Forfaits
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage client packages, sessions, and payments
+            Forfaits, séances et paiements des clientes
           </p>
         </div>
         <Button onClick={openCreate}>
           <Plus />
-          New Package
+          Nouveau forfait
         </Button>
       </div>
 
@@ -681,7 +681,7 @@ export function PackagesClient({
           </div>
           <div>
             <p className="text-3xl font-bold leading-none tracking-tight tabular-nums">{activeCount}</p>
-            <p className="mt-1.5 text-xs text-muted-foreground">Active Packages</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">Forfaits actifs</p>
           </div>
         </div>
         <div className="flex items-center gap-4 rounded-xl border border-l-4 border-l-emerald-500 bg-card p-5 shadow-sm">
@@ -690,7 +690,7 @@ export function PackagesClient({
           </div>
           <div>
             <p className="text-3xl font-bold leading-none tracking-tight tabular-nums text-emerald-600">{formatDH(totalReceived)}</p>
-            <p className="mt-1.5 text-xs text-muted-foreground">Total Received</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">Total encaissé</p>
           </div>
         </div>
         <div className="flex items-center gap-4 rounded-xl border border-l-4 border-l-amber-400 bg-card p-5 shadow-sm">
@@ -699,7 +699,7 @@ export function PackagesClient({
           </div>
           <div>
             <p className={`text-3xl font-bold leading-none tracking-tight tabular-nums ${totalOutstanding > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>{formatDH(totalOutstanding)}</p>
-            <p className="mt-1.5 text-xs text-muted-foreground">Outstanding Balance</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">Reste à encaisser</p>
           </div>
         </div>
       </div>
@@ -716,7 +716,7 @@ export function PackagesClient({
                 : 'hover:bg-muted'
             }`}
           >
-            {s === 'all' ? `All (${packages.length})` : s}
+            {s === 'all' ? `Tous (${packages.length})` : s === 'active' ? 'Actifs' : s === 'completed' ? 'Terminés' : 'Annulés'}
           </button>
         ))}
       </div>
@@ -725,14 +725,13 @@ export function PackagesClient({
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card py-20 text-center shadow-card">
           <Package className="h-10 w-10 text-muted-foreground/40" />
-          <p className="font-medium">No packages yet</p>
+          <p className="font-medium">Aucun forfait pour le moment</p>
           <p className="text-sm text-muted-foreground">
-            Create a treatment package to start tracking client sessions and
-            payments.
+            Créez un forfait pour suivre les séances et les paiements de vos clientes.
           </p>
           <Button onClick={openCreate} className="mt-2">
             <Plus />
-            New Package
+            Nouveau forfait
           </Button>
         </div>
       ) : (
@@ -740,12 +739,12 @@ export function PackagesClient({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/40 hover:bg-muted/40">
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Client</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Package</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sessions</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Paid / Total</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Balance</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Cliente</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Forfait</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Séances</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payé / Total</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reste à payer</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Statut</th>
                 <th className="w-10 px-4 py-3" />
               </tr>
             </thead>
