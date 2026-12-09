@@ -39,7 +39,7 @@ export function SignupForm() {
       )}
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="full_name" className="text-xs font-medium">Full name</Label>
+        <Label htmlFor="full_name" className="text-xs font-medium">Nom complet</Label>
         <Input
           id="full_name"
           name="full_name"
@@ -65,11 +65,11 @@ export function SignupForm() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password" className="text-xs font-medium">Password</Label>
+        <Label htmlFor="password" className="text-xs font-medium">Mot de passe</Label>
         <PasswordInput
           id="password"
           name="password"
-          placeholder="At least 8 characters"
+          placeholder="8 caractères minimum"
           autoComplete="new-password"
           minLength={8}
           required
@@ -78,7 +78,7 @@ export function SignupForm() {
       </div>
 
       <Button type="submit" className="mt-1 h-10 w-full text-sm" disabled={pending}>
-        {pending ? 'Creating account…' : 'Create account'}
+        {pending ? 'Création du compte…' : 'Créer un compte'}
       </Button>
     </form>
   )
