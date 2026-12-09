@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { clinicIdFor, requireManager } from '@/lib/membership'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ServicesClient } from './services-client'
 
-export const metadata: Metadata = { title: 'Services' }
+export const metadata: Metadata = { title: 'Prestations' }
 
 export default async function ServicesPage() {
   const supabase = await createClient()
@@ -14,13 +15,14 @@ export default async function ServicesPage() {
   } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')
+  await requireManager(user.id)
 
   const admin = createAdminClient()
 
   const { data: clinic } = await admin
     .from('clinics')
     .select('id')
-    .eq('owner_id', user.id)
+    .eq('id', await clinicIdFor(user.id))
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -28,15 +30,15 @@ export default async function ServicesPage() {
   if (!clinic) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Services</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Prestations</h1>
         <p className="text-sm text-muted-foreground">
-          You don&apos;t have a clinic set up yet.
+          Vous n’avez pas encore de centre.
         </p>
         <Link
           href="/onboarding"
           className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90"
         >
-          Create clinic
+          Créer mon centre
         </Link>
       </div>
     )
