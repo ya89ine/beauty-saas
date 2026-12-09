@@ -37,6 +37,7 @@ import {
   pointerWithin,
 } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
+import { fr } from 'date-fns/locale'
 import {
   ChevronLeft,
   ChevronRight,
@@ -61,6 +62,7 @@ import {
   deleteAppointment,
   searchClients,
   getClientActivePackages,
+  quickCreateClient,
   type ClientSummary,
   type ActivePackage,
 } from './actions'
@@ -153,11 +155,11 @@ const STATUS_CFG: Record<
   AptStatus,
   { label: string; bg: string; text: string; border: string; badge: 'default' | 'secondary' | 'destructive' | 'outline' }
 > = {
-  pending:   { label: 'Pending',   bg: 'bg-amber-100',   text: 'text-amber-900',   border: 'border-amber-400',   badge: 'outline' },
-  confirmed: { label: 'Confirmed', bg: 'bg-emerald-100', text: 'text-emerald-900', border: 'border-emerald-500', badge: 'default' },
-  cancelled: { label: 'Cancelled', bg: 'bg-slate-200',   text: 'text-slate-600',   border: 'border-slate-400',   badge: 'destructive' },
-  completed: { label: 'Completed', bg: 'bg-blue-100',    text: 'text-blue-900',    border: 'border-blue-400',    badge: 'secondary' },
-  no_show:   { label: 'No Show',   bg: 'bg-red-100',     text: 'text-red-900',     border: 'border-red-400',     badge: 'secondary' },
+  pending:   { label: 'En attente',   bg: 'bg-amber-100',   text: 'text-amber-900',   border: 'border-amber-400',   badge: 'outline' },
+  confirmed: { label: 'Confirmé', bg: 'bg-emerald-100', text: 'text-emerald-900', border: 'border-emerald-500', badge: 'default' },
+  cancelled: { label: 'Annulé', bg: 'bg-slate-200',   text: 'text-slate-600',   border: 'border-slate-400',   badge: 'destructive' },
+  completed: { label: 'Terminé', bg: 'bg-blue-100',    text: 'text-blue-900',    border: 'border-blue-400',    badge: 'secondary' },
+  no_show:   { label: 'Absente',   bg: 'bg-red-100',     text: 'text-red-900',     border: 'border-red-400',     badge: 'secondary' },
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -449,10 +451,10 @@ function SchedulerView({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   )
 
-  // Columns: active staff members + "Unassigned" at the end
+  // Columns: active staff members + "Non attribué" at the end
   const columns = useMemo<Array<{ id: string | null; label: string }>>(() => [
     ...staffList.filter((s) => s.is_active).map((s) => ({ id: s.id, label: s.name })),
-    { id: null, label: 'Unassigned' },
+    { id: null, label: 'Non attribué' },
   ], [staffList])
 
   // Apply optimistic overrides for instant visual feedback
@@ -507,6 +509,7 @@ function SchedulerView({
     fd.set('client_email',     apt.client_email ?? '')
     fd.set('client_phone',     apt.client_phone ?? '')
     fd.set('service_id',       apt.service_id)
+    fd.set('package_id',       apt.package_id ?? '')
     fd.set('staff_id',         newStaffId ?? '')
     fd.set('starts_at',        clampedStart.toISOString())
     fd.set('duration_minutes', String(aptDuration))
@@ -520,7 +523,7 @@ function SchedulerView({
         setOptimistic((prev) => { const m = new Map(prev); m.delete(apt.id); return m })
         return
       }
-      toast.success('Appointment moved')
+      toast.success('Rendez-vous déplacé')
       router.refresh()
       setOptimistic(new Map())
     })
@@ -639,7 +642,7 @@ function WeekView({
             className={`flex-1 min-w-[72px] text-center py-2 select-none ${isToday(day) ? 'bg-primary/5' : ''}`}
           >
             <p className={`text-[11px] font-medium ${isToday(day) ? 'text-primary' : 'text-muted-foreground'}`}>
-              {format(day, 'EEE')}
+              {format(day, 'EEE', { locale: fr })}
             </p>
             <p className={`text-sm font-bold ${isToday(day) ? 'text-primary' : ''}`}>{format(day, 'd')}</p>
           </div>
@@ -732,7 +735,7 @@ function MonthView({
   return (
     <div>
       <div className="grid grid-cols-7 border-b">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+        {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((d) => (
           <div key={d} className="py-2 text-center text-[11px] font-medium text-muted-foreground select-none">{d}</div>
         ))}
       </div>
@@ -809,17 +812,17 @@ function TodaySummary({
         <div className="flex items-center gap-2 text-sm">
           <Calendar className="h-4 w-4 text-primary shrink-0" />
           <span className="font-semibold">{todayCount}</span>
-          <span className="text-muted-foreground">{todayCount === 1 ? 'appointment' : 'appointments'} today</span>
+          <span className="text-muted-foreground">rendez-vous aujourd’hui</span>
         </div>
         <div className="flex items-center gap-2 text-sm">
           <Users className="h-4 w-4 text-blue-500 shrink-0" />
           <span className="font-semibold">{staffCount}</span>
-          <span className="text-muted-foreground">staff working</span>
+          <span className="text-muted-foreground">{staffCount === 1 ? 'praticienne active' : 'praticiennes actives'}</span>
         </div>
         {nextApt ? (
           <div className="flex items-center gap-2 text-sm">
             <Clock className="h-4 w-4 text-amber-500 shrink-0" />
-            <span className="text-muted-foreground">Next:</span>
+            <span className="text-muted-foreground">Prochain :</span>
             <span className="font-semibold">{format(parseISO(nextApt.starts_at), 'HH:mm')}</span>
             <span className="text-muted-foreground">—</span>
             <span>{nextApt.client_name}</span>
@@ -830,13 +833,13 @@ function TodaySummary({
         ) : (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Clock className="h-4 w-4 shrink-0" />
-            No upcoming appointments today
+            Plus de rendez-vous aujourd’hui
           </div>
         )}
       </div>
       <Button size="sm" onClick={onNew}>
         <Plus className="h-4 w-4" />
-        New Appointment
+        Nouveau rendez-vous
       </Button>
     </div>
   )
@@ -1030,7 +1033,7 @@ function ClientSelector({
           }}
           onFocus={() => { if (!selectedId) setOpen(true) }}
           onKeyDown={handleKeyDown}
-          placeholder="Search by name, email, or phone…"
+          placeholder="Rechercher par nom, email ou téléphone…"
           required
           className="pl-8 pr-8"
           autoComplete="off"
@@ -1049,8 +1052,8 @@ function ClientSelector({
             type="button"
             onClick={() => { onClear(); setOpen(true); inputRef?.current?.focus() }}
             className="absolute right-2 inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Unlink client"
-            title="Unlink client"
+            aria-label="Retirer la cliente"
+            title="Retirer la cliente"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -1063,12 +1066,12 @@ function ClientSelector({
 
       <p className={`mt-1 text-[11px] ${selectedId ? 'text-emerald-700' : 'text-muted-foreground'}`}>
         {selectedId
-          ? '✓ Linked to existing client'
+          ? '✓ Cliente sélectionnée'
           : searching
-          ? 'Searching…'
+          ? 'Recherche…'
           : trimmed
-          ? `${results.length} match${results.length === 1 ? '' : 'es'} — ↑↓ to navigate, ↵ to select`
-          : `${clients.length} client${clients.length === 1 ? '' : 's'} on file — type to filter or pick one.`}
+          ? `${results.length} résultat${results.length === 1 ? '' : 's'} — ↑↓ pour naviguer, ↵ pour choisir`
+          : `${clients.length} cliente${clients.length === 1 ? '' : 's'} — tapez un nom ou un numéro, ou créez une nouvelle cliente.`}
       </p>
 
       {open && !selectedId && (results.length > 0 || showCreate) && (
@@ -1116,7 +1119,7 @@ function ClientSelector({
                               <span className="truncate tabular-nums">{highlightMatch(c.phone, trimmed)}</span>
                             </span>
                           )}
-                          {!c.email && !c.phone && <span>No contact info</span>}
+                          {!c.email && !c.phone && <span>Pas de coordonnées</span>}
                         </p>
                       </span>
                     </button>
@@ -1136,7 +1139,7 @@ function ClientSelector({
               }`}
             >
               <UserPlus className="h-3.5 w-3.5" />
-              Create new client &quot;{trimmed}&quot;
+              Créer la cliente « {trimmed} »
             </button>
           )}
         </div>
@@ -1146,8 +1149,10 @@ function ClientSelector({
 }
 
 // Format a duration in minutes for the dropdown.
+const SINGLE_SESSION = '__single__'
+
 function fmtDuration(m: number): string {
-  return m < 60 ? `${m} min` : m === 60 ? '1 hour' : m % 60 === 0 ? `${m / 60} hours` : `${Math.floor(m / 60)}h ${m % 60}m`
+  return m < 60 ? `${m} min` : m === 60 ? '1 heure' : m % 60 === 0 ? `${m / 60} heures` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`
 }
 
 function AptFormDialog({
@@ -1158,6 +1163,7 @@ function AptFormDialog({
   defaultStaffId,
   staffList,
   clients,
+  services,
   onSaved,
   onDelete,
 }: {
@@ -1168,6 +1174,7 @@ function AptFormDialog({
   defaultStaffId: string | null
   staffList: Staff[]
   clients: ClientSummary[]
+  services: Service[]
   onSaved: () => void
   onDelete?: (apt: AppointmentRow) => void
 }) {
@@ -1186,6 +1193,10 @@ function AptFormDialog({
   const [packages, setPackages] = useState<ActivePackage[] | null>(null)
   const [packagesLoading, setPackagesLoading] = useState(false)
   const [packageId, setPackageId] = useState<string | null>(editing?.package_id ?? null)
+  // Single session (no package): the service is picked directly.
+  const [serviceId, setServiceId] = useState<string>(editing && !editing.package_id ? editing.service_id : '')
+  const [extraClients, setExtraClients] = useState<ClientSummary[]>([])
+  const allClients = useMemo(() => [...extraClients, ...clients], [extraClients, clients])
 
   // Step 3 — staff + time. Duration is a separate dropdown, defaulting to the
   // package's service duration when a package is picked.
@@ -1217,6 +1228,7 @@ function AptFormDialog({
     setClientId(editing?.client_id ?? null)
     setClientName(editing?.client_name ?? '')
     setPackageId(editing?.package_id ?? null)
+    setServiceId(editing && !editing.package_id ? editing.service_id : '')
     setStaffId(editing?.staff_id ?? defaultStaffId ?? '')
     setStartsAt(editing ? toDatetimeLocal(snapToSlot(parseISO(editing.starts_at))) : defaultStartsAt)
     setStatus(editing?.status ?? 'pending')
@@ -1252,7 +1264,7 @@ function AptFormDialog({
         // Otherwise auto-pick when there's exactly one option, so the new-flow
         // ("Client → Package → Staff → Time") feels one-tap when possible.
         setPackageId((prev) => {
-          if (prev && list.some((p) => p.id === prev)) return prev
+          if (prev && (list.some((p) => p.id === prev) || prev === editing?.package_id)) return prev
           if (!editing && list.length === 1) return list[0].id
           return null
         })
@@ -1277,7 +1289,30 @@ function AptFormDialog({
     ? `${format(startDate, 'HH:mm')} → ${format(endDate, 'HH:mm')}`
     : null
 
+  function handleServiceChange(id: string) {
+    setServiceId(id)
+    const svcDur = services.find((x) => x.id === id)?.duration_minutes
+    if (svcDur && APPOINTMENT_DURATIONS.includes(svcDur as typeof APPOINTMENT_DURATIONS[number])) {
+      setDuration(svcDur)
+    }
+  }
+
+  async function handleQuickCreate() {
+    const name = clientName.trim()
+    if (!name) return
+    const phone = window.prompt(`Téléphone de « ${name} » (optionnel)`) ?? ''
+    const r = await quickCreateClient(name, phone)
+    if (r.error || !r.client) { setFormError(r.error ?? 'Impossible de créer la cliente'); return }
+    const created = r.client
+    setExtraClients((prev) => [created, ...prev])
+    setClientId(created.id)
+    setClientName(created.name)
+    setPackageId(null)
+    toast.success('Cliente créée')
+  }
+
   function handlePackageChange(id: string) {
+    if (id === SINGLE_SESSION) { setPackageId(null); return }
     setPackageId(id || null)
     // Default the duration to the package's service duration on first pick,
     // but only if the user hasn't yet customized it for this dialog session.
@@ -1292,12 +1327,12 @@ function AptFormDialog({
     e.preventDefault()
     setFormError(null)
 
-    if (!clientId) { setFormError('Please select a client'); return }
-    if (!packageId) { setFormError('Please select a package'); return }
+    if (!clientId) { setFormError('Choisissez une cliente'); return }
+    if (!packageId && !serviceId) { setFormError('Choisissez un forfait ou une prestation'); return }
 
     const userStart = startsAt ? parseISO(startsAt) : null
     if (!userStart || isNaN(userStart.getTime())) {
-      setFormError('Please pick a valid start time')
+      setFormError('Choisissez une date et une heure valides')
       return
     }
     const startDt = snapToSlot(userStart)
@@ -1317,7 +1352,8 @@ function AptFormDialog({
 
     const fd = new FormData()
     fd.set('client_id', clientId)
-    fd.set('package_id', packageId)
+    fd.set('package_id', packageId ?? '')
+    fd.set('service_id', packageId ? '' : serviceId)
     fd.set('staff_id', staffId)
     fd.set('starts_at', startDt.toISOString())
     fd.set('duration_minutes', String(duration))
@@ -1330,18 +1366,19 @@ function AptFormDialog({
         : await createAppointment(fd)
       if (result.error) { setFormError(result.error); return }
       onOpenChange(false)
-      toast.success(editing ? 'Appointment updated' : 'Appointment booked')
+      toast.success(editing ? 'Rendez-vous modifié' : 'Rendez-vous ajouté')
       onSaved()
     })
   }
 
-  const showNoPackages = !!clientId && !packagesLoading && packages !== null && packages.length === 0
+  const hasPackages = !!packages && packages.length > 0
+  const editingPackageMissing = !!editing?.package_id && packageId === editing.package_id && !packages?.some((p) => p.id === editing.package_id)
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!isPending) onOpenChange(v) }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit Appointment' : 'New Appointment'}</DialogTitle>
+          <DialogTitle>{editing ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous'}</DialogTitle>
         </DialogHeader>
 
         <form key={`${editing?.id ?? 'new'}-${open}`} id="apt-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -1353,13 +1390,14 @@ function AptFormDialog({
 
           {/* 1 — Client */}
           <div className="flex flex-col gap-1.5">
-            <Label>1. Client *</Label>
+            <Label>1. Cliente *</Label>
             <ClientSelector
               selectedId={clientId}
               name={clientName}
-              clients={clients}
+              clients={allClients}
               inputRef={nameInputRef}
-              allowCreate={false}
+              allowCreate
+              onCreateNew={handleQuickCreate}
               onChange={setClientName}
               onSelect={(c) => {
                 setClientId(c.id)
@@ -1374,68 +1412,71 @@ function AptFormDialog({
             />
           </div>
 
-          {/* 2 — Package */}
+          {/* 2 — Package or single session */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="package_id">2. Package *</Label>
+            <Label htmlFor="package_id">2. Forfait ou séance *</Label>
             {!clientId ? (
               <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                Select a client first to see their active packages.
+                Choisissez d’abord une cliente.
               </p>
             ) : packagesLoading ? (
               <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                Loading packages…
+                Chargement des forfaits…
               </p>
-            ) : showNoPackages ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <div className="flex-1">
-                    <p className="font-medium leading-snug">
-                      Create a package for this client before booking
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-amber-800/80">
-                      Appointments draw from a purchased package — no package, no booking.
-                    </p>
-                    <Link
-                      href={`/dashboard/packages?client=${clientId}`}
-                      className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-md bg-amber-600 px-2.5 text-xs font-semibold text-white hover:bg-amber-700"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Create package
-                    </Link>
-                  </div>
-                </div>
-              </div>
             ) : (
               <>
                 <select
                   id="package_id"
-                  value={packageId ?? ''}
+                  value={packageId ?? SINGLE_SESSION}
                   onChange={(e) => handlePackageChange(e.target.value)}
                   className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
-                  required
                 >
-                  <option value="" disabled>Select a package</option>
+                  <option value={SINGLE_SESSION}>Séance à l’unité (sans forfait)</option>
+                  {editingPackageMissing && (
+                    <option value={editing!.package_id!}>Forfait actuel (terminé)</option>
+                  )}
                   {(packages ?? []).map((p) => {
                     const remaining = Math.max(0, p.total_sessions - p.completed_sessions)
                     const label = p.service_name
-                      ? `${p.package_name} · ${p.service_name} (${remaining}/${p.total_sessions} left)`
-                      : `${p.package_name} (${remaining}/${p.total_sessions} left)`
+                      ? `${p.package_name} · ${p.service_name} (${remaining}/${p.total_sessions} restantes)`
+                      : `${p.package_name} (${remaining}/${p.total_sessions} restantes)`
                     return (
                       <option key={p.id} value={p.id}>{label}</option>
                     )
                   })}
                 </select>
+                {!packageId && (
+                  <select
+                    id="service_id"
+                    value={serviceId}
+                    onChange={(e) => handleServiceChange(e.target.value)}
+                    className="mt-1 h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
+                    required
+                  >
+                    <option value="" disabled>Choisir la prestation</option>
+                    {services.map((sv) => (
+                      <option key={sv.id} value={sv.id}>{sv.name} · {Number(sv.price).toLocaleString('fr-FR')} DH</option>
+                    ))}
+                  </select>
+                )}
+                {!hasPackages && !packageId && (
+                  <Link
+                    href={`/dashboard/packages?client=${clientId}`}
+                    className="text-[11px] font-medium text-primary hover:underline"
+                  >
+                    + Créer un forfait pour cette cliente
+                  </Link>
+                )}
                 {selectedPackage && (
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/30 px-3 py-2 text-[11px] text-foreground">
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <PackageIcon className="h-3.5 w-3.5 text-primary" />
-                      {selectedPackage.service_name ?? 'Service'}
+                      {selectedPackage.service_name ?? 'Prestation'}
                     </span>
                     <span className="text-muted-foreground">·</span>
-                    <span><span className="text-muted-foreground">Sessions left:</span> <span className="font-semibold">{sessionsRemaining}</span> / {selectedPackage.total_sessions}</span>
+                    <span><span className="text-muted-foreground">Séances restantes :</span> <span className="font-semibold">{sessionsRemaining}</span> / {selectedPackage.total_sessions}</span>
                     <span className="text-muted-foreground">·</span>
-                    <span><span className="text-muted-foreground">Balance:</span> <span className="font-semibold tabular-nums">{remainingBalance?.toFixed(2)}</span></span>
+                    <span><span className="text-muted-foreground">Reste à payer :</span> <span className="font-semibold tabular-nums">{remainingBalance?.toLocaleString('fr-FR')} DH</span></span>
                   </div>
                 )}
               </>
@@ -1444,14 +1485,14 @@ function AptFormDialog({
 
           {/* 3 — Staff */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="staff_id">3. Staff member</Label>
+            <Label htmlFor="staff_id">3. Praticienne</Label>
             <select
               id="staff_id"
               value={staffId}
               onChange={(e) => setStaffId(e.target.value)}
               className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
             >
-              <option value="">Unassigned</option>
+              <option value="">Non attribué</option>
               {staffList.filter((s) => s.is_active).map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
@@ -1460,7 +1501,7 @@ function AptFormDialog({
 
           {/* 4 — Date / time */}
           <div className="flex flex-col gap-1.5">
-            <Label>4. Date &amp; time *</Label>
+            <Label>4. Date et heure *</Label>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
                 <Input
@@ -1472,7 +1513,7 @@ function AptFormDialog({
                   onChange={(e) => setStartsAt(e.target.value)}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Slots run every {SLOT_MIN} minutes (00, 15, 30, 45).
+                  Créneaux de {SLOT_MIN} minutes (00, 15, 30, 45).
                 </p>
               </div>
               <div className="flex flex-col gap-1">
@@ -1483,13 +1524,13 @@ function AptFormDialog({
                   className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
                 >
                   {!APPOINTMENT_DURATIONS.includes(duration as typeof APPOINTMENT_DURATIONS[number]) && (
-                    <option value={duration}>{duration} min (current)</option>
+                    <option value={duration}>{duration} min (actuel)</option>
                   )}
                   {APPOINTMENT_DURATIONS.map((m) => (
                     <option key={m} value={m}>{fmtDuration(m)}</option>
                   ))}
                 </select>
-                <p className="text-[11px] text-muted-foreground">Duration</p>
+                <p className="text-[11px] text-muted-foreground">Durée</p>
               </div>
             </div>
           </div>
@@ -1506,18 +1547,18 @@ function AptFormDialog({
 
           {/* 5 — Status & notes */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="status">Status</Label>
+            <Label htmlFor="status">Statut</Label>
             <select
               id="status"
               value={status}
               onChange={(e) => setStatus(e.target.value as AptStatus)}
               className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring cursor-pointer"
             >
-              <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="completed">Completed</option>
-              <option value="no_show">No Show</option>
+              <option value="pending">En attente</option>
+              <option value="confirmed">Confirmé</option>
+              <option value="cancelled">Annulé</option>
+              <option value="completed">Terminé</option>
+              <option value="no_show">Absente</option>
             </select>
           </div>
 
@@ -1527,7 +1568,7 @@ function AptFormDialog({
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any special instructions…"
+              placeholder="Instructions particulières…"
             />
           </div>
         </form>
@@ -1541,18 +1582,18 @@ function AptFormDialog({
                 disabled={isPending}
                 onClick={() => onDelete(editing)}
               >
-                Delete
+                Supprimer
               </Button>
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" type="button" disabled={isPending} onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button variant="outline" type="button" disabled={isPending} onClick={() => onOpenChange(false)}>Annuler</Button>
             <Button
               type="submit"
               form="apt-form"
-              disabled={isPending || !clientId || !packageId}
+              disabled={isPending || !clientId || (!packageId && !serviceId)}
             >
-              {isPending ? 'Saving…' : editing ? 'Save Changes' : 'Book Appointment'}
+              {isPending ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Réserver'}
             </Button>
           </div>
         </DialogFooter>
@@ -1661,7 +1702,7 @@ function FilterBar({ filter }: { filter: ActiveFilter }) {
                   active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-foreground hover:bg-muted'
                 }`}
               >
-                {k === 'today' ? 'Today' : k === 'week' ? 'This week' : 'This month'}
+                {k === 'today' ? 'Aujourd’hui' : k === 'week' ? 'Cette semaine' : 'Ce mois-ci'}
               </button>
             )
           })}
@@ -1672,7 +1713,7 @@ function FilterBar({ filter }: { filter: ActiveFilter }) {
         {/* Date range */}
         <div className="flex items-center gap-1.5 text-xs">
           <label className="flex items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">From</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Du</span>
             <input
               type="date"
               value={filter.fromStr}
@@ -1683,7 +1724,7 @@ function FilterBar({ filter }: { filter: ActiveFilter }) {
             />
           </label>
           <label className="flex items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">To</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Au</span>
             <input
               type="date"
               value={filter.toStr}
@@ -1728,7 +1769,7 @@ function FilterBar({ filter }: { filter: ActiveFilter }) {
             disabled={isPending}
             className="ml-auto inline-flex h-7 items-center rounded-md px-2.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-60"
           >
-            Clear filters
+            Effacer les filtres
           </button>
         )}
       </div>
@@ -1791,29 +1832,29 @@ export function AppointmentsClient({ appointments, services, staffList, clients,
   }
 
   function handleDelete(apt: AppointmentRow) {
-    if (!confirm(`Delete appointment for "${apt.client_name}"?`)) return
+    if (!confirm(`Supprimer le rendez-vous de « ${apt.client_name} » ?`)) return
     setFormOpen(false)
     startTransition(async () => {
       const result = await deleteAppointment(apt.id)
       if (result.error) { toast.error(result.error); return }
-      toast.success('Appointment deleted')
+      toast.success('Rendez-vous supprimé')
       router.refresh()
     })
   }
 
   function headerLabel() {
-    if (view === 'schedule') return format(currentDate, 'EEEE, MMMM d, yyyy')
+    if (view === 'schedule') return format(currentDate, 'EEEE d MMMM yyyy', { locale: fr })
     if (view === 'week') {
       const ws = startOfWeek(currentDate, { weekStartsOn: 1 })
-      return `${format(ws, 'MMM d')} – ${format(addDays(ws, 6), 'MMM d, yyyy')}`
+      return `${format(ws, 'd MMM', { locale: fr })} – ${format(addDays(ws, 6), 'd MMM yyyy', { locale: fr })}`
     }
-    return format(currentDate, 'MMMM yyyy')
+    return format(currentDate, 'MMMM yyyy', { locale: fr })
   }
 
   const VIEW_LABELS: Record<ViewMode, string> = {
-    schedule: 'Schedule',
-    week: 'Week',
-    month: 'Month',
+    schedule: 'Jour',
+    week: 'Semaine',
+    month: 'Mois',
   }
 
   return (
@@ -1846,7 +1887,7 @@ export function AppointmentsClient({ appointments, services, staffList, clients,
               <ChevronRight className="h-4 w-4" />
             </Button>
             <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>
-              Today
+              Aujourd’hui
             </Button>
           </div>
         </div>
@@ -1893,6 +1934,7 @@ export function AppointmentsClient({ appointments, services, staffList, clients,
         defaultStaffId={defaultStaffId}
         staffList={staffList}
         clients={clients}
+        services={services}
         onSaved={() => router.refresh()}
         onDelete={handleDelete}
       />

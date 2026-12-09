@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { clinicTz, parseZoned } from '@/lib/tz'
 
 export async function POST(req: NextRequest) {
   // 1. Verify shared secret
@@ -42,37 +43,19 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // 4. Build starts_at
-  let startsAtRaw: string
-  if (datetime) {
-    startsAtRaw = datetime
-  } else if (date && time) {
-    // Normalize time to HH:MM:SS so new Date() parses reliably
-    const normalizedTime = time.length === 5 ? `${time}:00` : time
-    startsAtRaw = `${date}T${normalizedTime}`
-  } else {
+  if (!datetime && !(date && time)) {
     return NextResponse.json(
       { error: 'Provide either datetime or both date and time' },
       { status: 400 }
     )
   }
 
-  const startsAt = new Date(startsAtRaw)
-  if (isNaN(startsAt.getTime())) {
-    return NextResponse.json({ error: `Invalid date/time value: "${startsAtRaw}"` }, { status: 400 })
-  }
-  // Snap external bookings to the 15-min calendar grid. Snapping (rather than
-  // rejecting) keeps the webhook tolerant of off-grid times from upstream
-  // sources while still guaranteeing the calendar's 15-min invariant.
-  const SLOT_MINUTES = 15
-  startsAt.setMinutes(Math.floor(startsAt.getMinutes() / SLOT_MINUTES) * SLOT_MINUTES, 0, 0)
-
   const admin = createAdminClient()
 
   // 5. Find clinic by slug
   const { data: clinic, error: clinicError } = await admin
     .from('clinics')
-    .select('id')
+    .select('id, timezone')
     .eq('slug', clinic_slug)
     .maybeSingle()
 
@@ -82,6 +65,21 @@ export async function POST(req: NextRequest) {
   if (!clinic) {
     return NextResponse.json({ error: `Clinic not found: "${clinic_slug}"` }, { status: 404 })
   }
+
+  // 4. Build starts_at — date + time are wall-clock times in the clinic's
+  // time zone (Morocco), not UTC. A full ISO datetime with offset is used as is.
+  const tz = clinicTz(clinic.timezone)
+  const startsAt =
+    datetime && /[zZ]|[+-]\d{2}:?\d{2}$/.test(datetime)
+      ? new Date(datetime)
+      : datetime
+        ? parseZoned(datetime.slice(0, 10), datetime.slice(11, 16), tz)
+        : parseZoned(date as string, time as string, tz)
+  if (!startsAt || isNaN(startsAt.getTime())) {
+    return NextResponse.json({ error: 'Invalid date/time value' }, { status: 400 })
+  }
+  const SLOT_MINUTES = 15
+  startsAt.setUTCMinutes(Math.floor(startsAt.getUTCMinutes() / SLOT_MINUTES) * SLOT_MINUTES, 0, 0)
 
   // 6. Find service by name (case-insensitive) within this clinic
   const { data: svc, error: svcError } = await admin
@@ -153,6 +151,7 @@ export async function POST(req: NextRequest) {
       client_name: name,
       client_email: email ?? null,
       client_phone: phone ?? null,
+      source: 'onepercent',
     })
     .select('id')
     .single()

@@ -29,6 +29,11 @@ export type Database = {
           trial_started_at: string | null
           trial_ends_at: string | null
           current_period_end: string | null
+          opening_hours: Json | null
+          ghl_location_id: string | null
+          ghl_token: string | null
+          ghl_calendar_id: string | null
+          ghl_webhook_secret: string | null
         }
         Insert: {
           id?: string
@@ -49,6 +54,11 @@ export type Database = {
           trial_started_at?: string | null
           trial_ends_at?: string | null
           current_period_end?: string | null
+          opening_hours?: Json | null
+          ghl_location_id?: string | null
+          ghl_token?: string | null
+          ghl_calendar_id?: string | null
+          ghl_webhook_secret?: string | null
         }
         Update: Partial<Database['public']['Tables']['clinics']['Insert']>
         Relationships: []
@@ -65,6 +75,7 @@ export type Database = {
           role: 'owner' | 'manager' | 'staff'
           avatar_url: string | null
           is_active: boolean
+          ghl_user_id: string | null
         }
         Insert: {
           id?: string
@@ -77,6 +88,7 @@ export type Database = {
           role?: 'owner' | 'manager' | 'staff'
           avatar_url?: string | null
           is_active?: boolean
+          ghl_user_id?: string | null
         }
         Update: Partial<Database['public']['Tables']['staff']['Insert']>
         Relationships: []
@@ -122,6 +134,7 @@ export type Database = {
           notes: string | null
           date_of_birth: string | null
           avatar_url: string | null
+          ghl_contact_id: string | null
         }
         Insert: {
           id?: string
@@ -133,6 +146,7 @@ export type Database = {
           notes?: string | null
           date_of_birth?: string | null
           avatar_url?: string | null
+          ghl_contact_id?: string | null
         }
         Update: Partial<Database['public']['Tables']['clients']['Insert']>
         Relationships: []
@@ -155,6 +169,8 @@ export type Database = {
           price: number | null
           is_paid: boolean
           package_id: string | null
+          ghl_event_id: string | null
+          source: string
         }
         Insert: {
           id?: string
@@ -173,6 +189,8 @@ export type Database = {
           price?: number | null
           is_paid?: boolean
           package_id?: string | null
+          ghl_event_id?: string | null
+          source?: string
         }
         Update: Partial<Database['public']['Tables']['appointments']['Insert']>
         Relationships: []

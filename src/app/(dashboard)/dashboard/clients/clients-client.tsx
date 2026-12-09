@@ -106,13 +106,13 @@ export function ClientsClient({ clients, billing }: Props) {
         return
       }
       setOpen(false)
-      toast.success(editing ? 'Client updated' : 'Client added')
+      toast.success(editing ? 'Cliente modifiée' : 'Cliente ajoutée')
       router.refresh()
     })
   }
 
   function handleDelete(c: Client) {
-    if (!confirm(`Delete "${c.name}"? This cannot be undone.`)) return
+    if (!confirm(`Supprimer « ${c.name} » ? Cette action est définitive.`)) return
 
     startTransition(async () => {
       const result = await deleteClient_(c.id)
@@ -120,7 +120,7 @@ export function ClientsClient({ clients, billing }: Props) {
         toast.error(result.error)
         return
       }
-      toast.success('Client deleted')
+      toast.success('Cliente supprimée')
       router.refresh()
     })
   }
@@ -129,27 +129,27 @@ export function ClientsClient({ clients, billing }: Props) {
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Clients</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Clientes</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            View and manage your client database
+            Consultez et gérez le fichier de vos clientes
           </p>
         </div>
         <Button onClick={openCreate}>
           <Plus />
-          Add Client
+          Ajouter une cliente
         </Button>
       </div>
 
       {clients.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card py-24 text-center shadow-card">
           <Users className="h-10 w-10 text-muted-foreground/40" />
-          <p className="font-medium">No clients yet</p>
+          <p className="font-medium">Aucune cliente pour le moment</p>
           <p className="text-sm text-muted-foreground">
-            Add your first client to start tracking their history.
+            Ajoutez votre première cliente pour suivre son historique.
           </p>
           <Button onClick={openCreate} className="mt-2">
             <Plus />
-            Add Client
+            Ajouter une cliente
           </Button>
         </div>
       ) : (
@@ -157,12 +157,12 @@ export function ClientsClient({ clients, billing }: Props) {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Name</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Nom</TableHead>
                 <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contact</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sessions</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Paid</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Used value</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Balance</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Séances</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Payé</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Valeur consommée</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Reste à payer</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -200,7 +200,7 @@ export function ClientsClient({ clients, billing }: Props) {
                             {b.sessionsRemaining} remaining · {b.activePackages} pkg
                           </span>
                         ) : (
-                          <span className="text-xs text-muted-foreground/60">No active package</span>
+                          <span className="text-xs text-muted-foreground/60">Aucun forfait actif</span>
                         )}
                       </div>
                     </TableCell>
@@ -232,12 +232,12 @@ export function ClientsClient({ clients, billing }: Props) {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => openEdit(c)}>
                             <Pencil />
-                            Edit
+                            Modifier
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem variant="destructive" onClick={() => handleDelete(c)}>
                             <Trash2 />
-                            Delete
+                            Supprimer
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -253,7 +253,7 @@ export function ClientsClient({ clients, billing }: Props) {
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Client' : 'Add Client'}</DialogTitle>
+            <DialogTitle>{editing ? 'Modifier la cliente' : 'Ajouter une cliente'}</DialogTitle>
           </DialogHeader>
 
           <form
@@ -269,7 +269,7 @@ export function ClientsClient({ clients, billing }: Props) {
             )}
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Full name *</Label>
+              <Label htmlFor="name">Nom complet *</Label>
               <Input
                 id="name"
                 name="name"
@@ -291,7 +291,7 @@ export function ClientsClient({ clients, billing }: Props) {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="phone">Phone</Label>
+                <Label htmlFor="phone">Téléphone</Label>
                 <Input
                   id="phone"
                   name="phone"
@@ -303,7 +303,7 @@ export function ClientsClient({ clients, billing }: Props) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="date_of_birth">Date of birth</Label>
+              <Label htmlFor="date_of_birth">Date de naissance</Label>
               <Input
                 id="date_of_birth"
                 name="date_of_birth"
@@ -330,10 +330,10 @@ export function ClientsClient({ clients, billing }: Props) {
               disabled={isPending}
               onClick={() => setOpen(false)}
             >
-              Cancel
+              Annuler
             </Button>
             <Button type="submit" form="client-form" disabled={isPending}>
-              {isPending ? 'Saving…' : editing ? 'Save Changes' : 'Add Client'}
+              {isPending ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Ajouter une cliente'}
             </Button>
           </DialogFooter>
         </DialogContent>

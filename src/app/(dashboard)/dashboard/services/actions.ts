@@ -17,18 +17,18 @@ function parseColor(raw: FormDataEntryValue | null): string | null {
 }
 
 export async function createService(formData: FormData): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
   const name = ((formData.get('name') as string | null) ?? '').trim()
-  if (!name) return { error: 'Name is required' }
+  if (!name) return { error: 'Le nom est obligatoire' }
 
   const duration = parseInt(formData.get('duration_minutes') as string, 10)
   const price = parseFloat(formData.get('price') as string)
 
-  if (!duration || duration <= 0) return { error: 'Duration must be greater than 0' }
-  if (isNaN(price) || price < 0) return { error: 'Price must be 0 or greater' }
+  if (!duration || duration <= 0) return { error: 'La durée doit être supérieure à 0' }
+  if (isNaN(price) || price < 0) return { error: 'Le prix doit être positif' }
 
   const admin = createAdminClient()
   const { error } = await admin.from('services').insert({
@@ -43,25 +43,25 @@ export async function createService(formData: FormData): Promise<Result> {
     is_active: formData.get('is_active') === 'on',
   })
 
-  if (error) return { error: 'Failed to create service' }
+  if (error) return { error: 'Impossible de créer la prestation' }
 
   revalidatePath('/dashboard/services')
   return { success: true }
 }
 
 export async function updateService(id: string, formData: FormData): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
   const name = ((formData.get('name') as string | null) ?? '').trim()
-  if (!name) return { error: 'Name is required' }
+  if (!name) return { error: 'Le nom est obligatoire' }
 
   const duration = parseInt(formData.get('duration_minutes') as string, 10)
   const price = parseFloat(formData.get('price') as string)
 
-  if (!duration || duration <= 0) return { error: 'Duration must be greater than 0' }
-  if (isNaN(price) || price < 0) return { error: 'Price must be 0 or greater' }
+  if (!duration || duration <= 0) return { error: 'La durée doit être supérieure à 0' }
+  if (isNaN(price) || price < 0) return { error: 'Le prix doit être positif' }
 
   const admin = createAdminClient()
   const { error } = await admin
@@ -78,14 +78,14 @@ export async function updateService(id: string, formData: FormData): Promise<Res
     .eq('id', id)
     .eq('clinic_id', clinicId)
 
-  if (error) return { error: 'Failed to update service' }
+  if (error) return { error: 'Impossible de modifier la prestation' }
 
   revalidatePath('/dashboard/services')
   return { success: true }
 }
 
 export async function deleteService(id: string): Promise<Result> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return { error: auth.error }
   const { clinicId } = auth
 
@@ -96,7 +96,7 @@ export async function deleteService(id: string): Promise<Result> {
     .eq('id', id)
     .eq('clinic_id', clinicId)
 
-  if (error) return { error: 'Failed to delete service' }
+  if (error) return { error: 'Impossible de supprimer la prestation' }
 
   revalidatePath('/dashboard/services')
   return { success: true }

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { getMembership, canManage } from '@/lib/membership'
+import { clinicTz, zonedParts, zonedToUtc } from '@/lib/tz'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
@@ -7,7 +9,7 @@ import { StatsCards } from '@/components/dashboard/stats-cards'
 import { UpcomingAppointments } from '@/components/dashboard/upcoming-appointments'
 import { autoCompletePastAppointments } from './appointments/actions'
 
-export const metadata: Metadata = { title: 'Dashboard' }
+export const metadata: Metadata = { title: 'Tableau de bord' }
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -18,26 +20,23 @@ export default async function DashboardPage() {
   if (!user) redirect('/login')
 
   const admin = createAdminClient()
-  const { data: clinic } = await admin
-    .from('clinics')
-    .select('id, name')
-    .eq('owner_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const membership = await getMembership(user.id)
+  const { data: clinic } = membership
+    ? await admin.from('clinics').select('id, name, timezone').eq('id', membership.clinicId).maybeSingle()
+    : { data: null }
 
   if (!clinic) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Welcome</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Bienvenue</h1>
         <p className="text-sm text-muted-foreground">
-          You don&apos;t have a clinic set up yet.
+          Vous n’avez pas encore de centre.
         </p>
         <Link
           href="/onboarding"
           className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90"
         >
-          Create clinic
+          Créer mon centre
         </Link>
       </div>
     )
@@ -47,15 +46,18 @@ export default async function DashboardPage() {
   // "today's schedule" and revenue widgets reflect the just-finished sessions.
   await autoCompletePastAppointments(clinic.id)
 
+  // Day/week/month boundaries in the clinic's time zone (the server runs in UTC).
+  const tz = clinicTz(clinic.timezone)
   const now = new Date()
-  const startOfDay   = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const endOfDay     = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
-  // Monday of current week
-  const dow          = now.getDay()
-  const startOfWeek  = new Date(startOfDay)
-  startOfWeek.setDate(startOfDay.getDate() - (dow === 0 ? 6 : dow - 1))
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-  const endOfMonth   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999)
+  const p = zonedParts(now, tz)
+  const startOfDay   = zonedToUtc(p.year, p.month, p.day, 0, 0, tz)
+  const endOfDay     = new Date(zonedToUtc(p.year, p.month, p.day + 1, 0, 0, tz).getTime() - 1)
+  const dowIndex     = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf(p.weekday)
+  const startOfWeek  = zonedToUtc(p.year, p.month, p.day - Math.max(0, dowIndex), 0, 0, tz)
+  const startOfMonth = zonedToUtc(p.year, p.month, 1, 0, 0, tz)
+  const endOfMonth   = new Date(zonedToUtc(p.year, p.month + 1, 1, 0, 0, tz).getTime() - 1)
+  const greeting     = p.hour < 12 ? 'Bonjour' : p.hour < 18 ? 'Bon après-midi' : 'Bonsoir'
+  const showRevenue  = !!membership && canManage(membership.role)
 
   type RevenueApt = { starts_at: string; price: number | null; service: { price: number; currency: string } | null }
 
@@ -68,6 +70,7 @@ export default async function DashboardPage() {
     { count: pendingCount },
     { data: revenueRaw },
     { data: servicesForToday },
+    { data: paymentsRaw },
   ] = await Promise.all([
     admin
       .from('clients')
@@ -105,16 +108,27 @@ export default async function DashboardPage() {
       .eq('clinic_id', clinic.id)
       .gte('starts_at', startOfMonth.toISOString())
       .lte('starts_at', endOfMonth.toISOString())
+      .is('package_id', null)
       .in('status', ['pending', 'confirmed', 'completed']),
     // Service rows referenced by today's appointments — for color stripes.
     admin
       .from('services')
       .select('id, name, color, category')
       .eq('clinic_id', clinic.id),
+    // Package payments received this month count as revenue too.
+    admin
+      .from('package_payments')
+      .select('paid_at, amount')
+      .eq('clinic_id', clinic.id)
+      .gte('paid_at', startOfMonth.toISOString())
+      .lte('paid_at', endOfMonth.toISOString()),
   ])
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const revenueApts = (revenueRaw ?? []) as unknown as RevenueApt[]
+  const revenueApts = [
+    ...((revenueRaw ?? []) as unknown as RevenueApt[]),
+    ...(paymentsRaw ?? []).map((x) => ({ starts_at: x.paid_at, price: Number(x.amount), service: null })),
+  ]
   const currency = revenueApts.find((a) => a.service?.currency)?.service?.currency ?? ''
 
   function sumRevenue(from: Date, to: Date): number {
@@ -134,10 +148,10 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Good morning 👋
+          {greeting}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Here&apos;s what&apos;s happening at {clinic.name} today
+          Voici la journée chez {clinic.name}
         </p>
       </div>
 
@@ -152,11 +166,13 @@ export default async function DashboardPage() {
         revenueThisWeek={revenueThisWeek}
         revenueThisMonth={revenueThisMonth}
         currency={currency}
+        showRevenue={showRevenue}
       />
 
       <UpcomingAppointments
         appointments={todayAppointments ?? []}
         services={servicesForToday ?? []}
+        tz={tz}
       />
     </div>
   )

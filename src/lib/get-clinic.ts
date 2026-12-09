@@ -1,29 +1,34 @@
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { getMembership, canManage, type ClinicRole } from '@/lib/membership'
 
-type ClinicAuth = { clinicId: string } | { error: string }
+type ClinicAuth =
+  | { clinicId: string; role: ClinicRole; staffId: string | null; userId: string }
+  | { error: string }
 
 /**
- * Verifies the current session and returns the clinic ID owned by the
- * authenticated user. Always call this inside server actions — never trust
- * a clinicId supplied by the client.
+ * Verifies the current session and returns the clinic the user works in.
+ * Always call this inside server actions — never trust a clinicId supplied
+ * by the client. Pass { manage: true } for actions reserved to owners and
+ * managers (team, services, settings, packages, payments).
  */
-export async function getAuthorizedClinic(): Promise<ClinicAuth> {
+export async function getAuthorizedClinic(opts?: { manage?: boolean }): Promise<ClinicAuth> {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: 'Non connecté' }
 
-  const admin = createAdminClient()
-  const { data: clinic } = await admin
-    .from('clinics')
-    .select('id')
-    .eq('owner_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const membership = await getMembership(user.id)
+  if (!membership) return { error: 'Aucun centre trouvé pour ce compte' }
 
-  if (!clinic) return { error: 'No clinic found for this account' }
-  return { clinicId: clinic.id }
+  if (opts?.manage && !canManage(membership.role)) {
+    return { error: "Vous n'avez pas l'autorisation pour cette action" }
+  }
+
+  return {
+    clinicId: membership.clinicId,
+    role: membership.role,
+    staffId: membership.staffId,
+    userId: user.id,
+  }
 }

@@ -81,13 +81,13 @@ export function ServicesClient({ services }: Props) {
       }
 
       setOpen(false)
-      toast.success(editing ? 'Service updated' : 'Service created')
+      toast.success(editing ? 'Prestation modifiée' : 'Prestation créée')
       router.refresh()
     })
   }
 
   function handleDelete(service: Service) {
-    if (!confirm(`Delete "${service.name}"? This cannot be undone.`)) return
+    if (!confirm(`Supprimer « ${service.name} » ? Cette action est définitive.`)) return
 
     startTransition(async () => {
       const result = await deleteService(service.id)
@@ -95,7 +95,7 @@ export function ServicesClient({ services }: Props) {
         toast.error(result.error)
         return
       }
-      toast.success('Service deleted')
+      toast.success('Prestation supprimée')
       router.refresh()
     })
   }
@@ -104,27 +104,27 @@ export function ServicesClient({ services }: Props) {
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Services</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Prestations</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Configure the treatments you offer and their pricing
+            Les soins proposés et leurs tarifs
           </p>
         </div>
         <Button onClick={openCreate}>
           <Plus />
-          Add Service
+          Ajouter une prestation
         </Button>
       </div>
 
       {services.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card py-24 text-center shadow-card">
           <Scissors className="h-10 w-10 text-muted-foreground/40" />
-          <p className="font-medium">No services yet</p>
+          <p className="font-medium">Aucune prestation pour le moment</p>
           <p className="text-sm text-muted-foreground">
-            Add your first service to start accepting bookings.
+            Ajoutez votre première prestation pour commencer à prendre des rendez-vous.
           </p>
           <Button onClick={openCreate} className="mt-2">
             <Plus />
-            Add Service
+            Ajouter une prestation
           </Button>
         </div>
       ) : (
@@ -132,11 +132,11 @@ export function ServicesClient({ services }: Props) {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Name</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Category</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Duration</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Price</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Nom</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Catégorie</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Durée</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Prix</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Statut</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -172,7 +172,7 @@ export function ServicesClient({ services }: Props) {
                         : 'bg-muted text-muted-foreground'
                     }`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${service.is_active ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
-                      {service.is_active ? 'Active' : 'Inactive'}
+                      {service.is_active ? 'Actif' : 'Inactif'}
                     </span>
                   </TableCell>
                   <TableCell>
@@ -186,7 +186,7 @@ export function ServicesClient({ services }: Props) {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => openEdit(service)}>
                           <Pencil />
-                          Edit
+                          Modifier
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -194,7 +194,7 @@ export function ServicesClient({ services }: Props) {
                           onClick={() => handleDelete(service)}
                         >
                           <Trash2 />
-                          Delete
+                          Supprimer
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -209,7 +209,7 @@ export function ServicesClient({ services }: Props) {
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Service' : 'Add Service'}</DialogTitle>
+            <DialogTitle>{editing ? 'Modifier la prestation' : 'Ajouter une prestation'}</DialogTitle>
           </DialogHeader>
 
           <form
@@ -225,7 +225,7 @@ export function ServicesClient({ services }: Props) {
             )}
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Nom</Label>
               <Input
                 id="name"
                 name="name"
@@ -236,7 +236,7 @@ export function ServicesClient({ services }: Props) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category">Catégorie</Label>
               <Input
                 id="category"
                 name="category"
@@ -251,13 +251,13 @@ export function ServicesClient({ services }: Props) {
                 id="description"
                 name="description"
                 defaultValue={editing?.description ?? ''}
-                placeholder="Optional description…"
+                placeholder="Description (optionnelle)…"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="duration_minutes">Duration (min)</Label>
+                <Label htmlFor="duration_minutes">Durée (min)</Label>
                 <Input
                   id="duration_minutes"
                   name="duration_minutes"
@@ -268,7 +268,7 @@ export function ServicesClient({ services }: Props) {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="price">Price (USD)</Label>
+                <Label htmlFor="price">Prix (DH)</Label>
                 <Input
                   id="price"
                   name="price"
@@ -282,7 +282,7 @@ export function ServicesClient({ services }: Props) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label>Color</Label>
+              <Label>Couleur</Label>
               <div className="flex flex-wrap items-center gap-1.5">
                 {SERVICE_PALETTE.map((swatch) => {
                   const selected = color?.toUpperCase() === swatch.hex.toUpperCase()
@@ -315,8 +315,8 @@ export function ServicesClient({ services }: Props) {
               </div>
               <p className="text-[11px] text-muted-foreground">
                 {color
-                  ? 'Custom color selected.'
-                  : 'Auto: derived from category (laser/peeling/facial/slimming) or assigned automatically.'}
+                  ? 'Couleur personnalisée.'
+                  : 'Auto : selon la catégorie (laser, peeling, visage, minceur) ou attribuée automatiquement.'}
               </p>
             </div>
 
@@ -328,7 +328,7 @@ export function ServicesClient({ services }: Props) {
                 defaultChecked={editing ? editing.is_active : true}
                 className="h-4 w-4 rounded border-input accent-primary"
               />
-              <Label htmlFor="is_active">Active (visible to clients)</Label>
+              <Label htmlFor="is_active">Active (visible par les clientes)</Label>
             </div>
           </form>
 
@@ -339,14 +339,14 @@ export function ServicesClient({ services }: Props) {
               disabled={isPending}
               onClick={() => setOpen(false)}
             >
-              Cancel
+              Annuler
             </Button>
             <Button type="submit" form="service-form" disabled={isPending}>
               {isPending
-                ? 'Saving…'
+                ? 'Enregistrement…'
                 : editing
-                  ? 'Save Changes'
-                  : 'Create Service'}
+                  ? 'Enregistrer'
+                  : 'Créer la prestation'}
             </Button>
           </DialogFooter>
         </DialogContent>

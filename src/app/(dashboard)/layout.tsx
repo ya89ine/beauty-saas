@@ -1,7 +1,7 @@
 import { unstable_noStore as noStore } from 'next/cache'
+import { getMembership } from '@/lib/membership'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { DashboardShell } from '@/components/dashboard/shell'
 
 export const dynamic = 'force-dynamic'
@@ -24,26 +24,13 @@ export default async function DashboardLayout({
 
   if (!user) redirect('/login')
 
-  // Admin client bypasses RLS — auth already verified above via getUser().
-  const admin = createAdminClient()
-  const { data: clinic, error: clinicError } = await admin
-    .from('clinics')
-    .select('id, name, slug')
-    .eq('owner_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const membership = await getMembership(user.id)
+  if (!membership) redirect('/onboarding')
 
-  if (clinicError) {
-    redirect('/onboarding')
-  }
-
-  if (!clinic) {
-    redirect('/onboarding')
-  }
+  const clinic = { id: membership.clinicId, name: membership.clinicName, slug: membership.clinicSlug }
 
   return (
-    <DashboardShell user={user} clinic={clinic ?? null}>
+    <DashboardShell user={user} clinic={clinic} role={membership.role}>
       {children}
     </DashboardShell>
   )

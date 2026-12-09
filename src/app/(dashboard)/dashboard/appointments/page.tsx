@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { clinicIdFor } from '@/lib/membership'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns'
@@ -7,7 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { AppointmentsClient, type ActiveFilter, type AptStatusKey } from './appointments-client'
 import { autoCompletePastAppointments } from './actions'
 
-export const metadata: Metadata = { title: 'Appointments' }
+export const metadata: Metadata = { title: 'Rendez-vous' }
 
 // Single source of truth for which statuses exist in the schema. The filter UI
 // renders chips for each of these. Keeping it co-located with the page (and
@@ -35,7 +36,7 @@ function parseStatuses(raw: string | string[] | undefined): AptStatusKey[] {
 }
 
 function parseRange(rawFrom: string | undefined, rawTo: string | undefined) {
-  // Default window = current month. This matches the "This month" quick view
+  // Default window = current month. This matches the "Ce mois-ci" quick view
   // and bounds the query so a clinic with years of history doesn't pull
   // everything on first paint.
   const today = new Date()
@@ -73,7 +74,7 @@ export default async function AppointmentsPage({
   const { data: clinic } = await admin
     .from('clinics')
     .select('id')
-    .eq('owner_id', user.id)
+    .eq('id', await clinicIdFor(user.id))
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -81,15 +82,15 @@ export default async function AppointmentsPage({
   if (!clinic) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Appointments</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Rendez-vous</h1>
         <p className="text-sm text-muted-foreground">
-          You don&apos;t have a clinic set up yet.
+          Vous n’avez pas encore de centre.
         </p>
         <Link
           href="/onboarding"
           className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90"
         >
-          Create clinic
+          Créer mon centre
         </Link>
       </div>
     )

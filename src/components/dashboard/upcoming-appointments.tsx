@@ -1,4 +1,3 @@
-import { format } from 'date-fns'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Calendar } from 'lucide-react'
 import { getServiceColor } from '@/lib/service-colors'
@@ -20,11 +19,15 @@ type ServiceLite = {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; dot: string; text: string }> = {
-  pending:   { label: 'Pending',   dot: 'bg-amber-400',   text: 'text-amber-700'   },
-  confirmed: { label: 'Confirmed', dot: 'bg-emerald-500', text: 'text-emerald-700' },
-  cancelled: { label: 'Cancelled', dot: 'bg-slate-400',   text: 'text-slate-500'   },
-  completed: { label: 'Completed', dot: 'bg-blue-400',    text: 'text-blue-700'    },
-  no_show:   { label: 'No-show',   dot: 'bg-red-400',     text: 'text-red-700'     },
+  pending:   { label: 'En attente',   dot: 'bg-amber-400',   text: 'text-amber-700'   },
+  confirmed: { label: 'Confirmé', dot: 'bg-emerald-500', text: 'text-emerald-700' },
+  cancelled: { label: 'Annulé', dot: 'bg-slate-400',   text: 'text-slate-500'   },
+  completed: { label: 'Terminé', dot: 'bg-blue-400',    text: 'text-blue-700'    },
+  no_show:   { label: 'Absente',   dot: 'bg-red-400',     text: 'text-red-700'     },
+}
+
+function hhmm(iso: string, tz: string): string {
+  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz })
 }
 
 function getInitials(name: string): string {
@@ -34,9 +37,11 @@ function getInitials(name: string): string {
 export function UpcomingAppointments({
   appointments,
   services = [],
+  tz = 'Africa/Casablanca',
 }: {
   appointments: Appointment[]
   services?: ServiceLite[]
+  tz?: string
 }) {
   const colorById = new Map(
     services.map((s) => [s.id, getServiceColor(s)] as const),
@@ -47,7 +52,7 @@ export function UpcomingAppointments({
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10">
           <Calendar className="h-3.5 w-3.5 text-primary" />
         </div>
-        <CardTitle className="text-base font-semibold">Today&apos;s Schedule</CardTitle>
+        <CardTitle className="text-base font-semibold">Planning du jour</CardTitle>
         {appointments.length > 0 && (
           <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary/10 px-1.5 text-xs font-semibold text-primary">
             {appointments.length}
@@ -60,8 +65,8 @@ export function UpcomingAppointments({
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
               <Calendar className="h-5 w-5 text-muted-foreground/50" />
             </div>
-            <p className="text-sm font-medium text-muted-foreground">No appointments today</p>
-            <p className="text-xs text-muted-foreground/70">Enjoy the quiet day</p>
+            <p className="text-sm font-medium text-muted-foreground">Aucun rendez-vous aujourd’hui</p>
+            <p className="text-xs text-muted-foreground/70">Profitez de cette journée calme</p>
           </div>
         ) : (
           <div className="divide-y">
@@ -83,10 +88,10 @@ export function UpcomingAppointments({
                   {/* Time */}
                   <div className="w-14 shrink-0 text-center">
                     <span className="block text-sm font-semibold tabular-nums">
-                      {format(new Date(apt.starts_at), 'HH:mm')}
+                      {hhmm(apt.starts_at, tz)}
                     </span>
                     <span className="block text-[11px] tabular-nums text-muted-foreground">
-                      {format(new Date(apt.ends_at), 'HH:mm')}
+                      {hhmm(apt.ends_at, tz)}
                     </span>
                   </div>
 

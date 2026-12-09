@@ -11,16 +11,16 @@ type AuthResult = { error?: string; success?: string }
 function friendlySignInError(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('invalid login credentials')) {
-    return 'The email or password you entered is incorrect.'
+    return 'Email ou mot de passe incorrect.'
   }
   if (m.includes('email not confirmed') || m.includes('email_not_confirmed')) {
-    return 'Please confirm your email first — check your inbox for the confirmation link.'
+    return 'Confirmez d’abord votre email — vérifiez votre boîte de réception.'
   }
   if (m.includes('too many requests') || m.includes('rate limit')) {
-    return 'Too many attempts — please wait a moment and try again.'
+    return 'Trop de tentatives — patientez un instant puis réessayez.'
   }
   if (m.includes('network') || m.includes('fetch')) {
-    return 'Network error — check your connection and try again.'
+    return 'Erreur réseau — vérifiez votre connexion et réessayez.'
   }
   return message
 }
@@ -57,7 +57,12 @@ export async function signUp(
     },
   })
 
-  if (error) return { error: error.message }
+  if (error) {
+    const m = error.message.toLowerCase()
+    if (m.includes('already')) return { error: 'Un compte existe déjà avec cet email. Connectez-vous.' }
+    if (m.includes('password')) return { error: 'Mot de passe trop faible : 8 caractères minimum.' }
+    return { error: 'Inscription impossible : ' + error.message }
+  }
 
   if (data.session) {
     revalidatePath('/', 'layout')
@@ -66,7 +71,7 @@ export async function signUp(
 
   return {
     success:
-      'Almost there — check your inbox and click the confirmation link to finish creating your account.',
+      'Presque terminé — cliquez sur le lien reçu par email pour activer votre compte.',
   }
 }
 
@@ -114,7 +119,7 @@ export async function requestPasswordReset(
   const supabase = await createClient()
   const email = (formData.get('email') as string)?.trim()
 
-  if (!email) return { error: 'Please enter your email address.' }
+  if (!email) return { error: 'Merci d’indiquer votre adresse email.' }
 
   const origin = await getOrigin()
   const redirectTo = `${origin}/reset-password`
@@ -123,7 +128,7 @@ export async function requestPasswordReset(
 
   return {
     success:
-      'If an account exists for that email, a password reset link is on its way. Check your inbox.',
+      'Si un compte existe pour cet email, un lien de réinitialisation vient d’être envoyé.',
   }
 }
 
@@ -135,10 +140,10 @@ export async function updatePassword(
   const confirm = formData.get('confirm_password') as string
 
   if (!password || password.length < 8) {
-    return { error: 'Password must be at least 8 characters.' }
+    return { error: 'Le mot de passe doit contenir au moins 8 caractères.' }
   }
   if (password !== confirm) {
-    return { error: 'Passwords do not match.' }
+    return { error: 'Les mots de passe ne correspondent pas.' }
   }
 
   const supabase = await createClient()
@@ -149,7 +154,7 @@ export async function updatePassword(
   if (!user) {
     return {
       error:
-        'Your reset link has expired or is invalid. Request a new one to continue.',
+        'Ce lien a expiré ou est invalide. Demandez-en un nouveau.',
     }
   }
 

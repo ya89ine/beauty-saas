@@ -12,16 +12,16 @@ export async function createClinic(
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: 'Non connecté' }
 
   const name = (formData.get('name') as string).trim()
   const slug = (formData.get('slug') as string).trim().toLowerCase()
   const email = (formData.get('email') as string | null) || null
   const phone = (formData.get('phone') as string | null) || null
 
-  if (!name || !slug) return { error: 'Name and slug are required' }
+  if (!name || !slug) return { error: 'Le nom et le lien sont obligatoires' }
   if (!/^[a-z0-9-]+$/.test(slug)) {
-    return { error: 'Slug must contain only lowercase letters, numbers, and hyphens' }
+    return { error: 'Le lien ne peut contenir que des lettres minuscules, des chiffres et des tirets' }
   }
 
   const { error } = await supabase.rpc('create_clinic_with_owner', {
@@ -32,7 +32,7 @@ export async function createClinic(
   })
 
   if (error) {
-    if (error.code === '23505') return { error: 'That URL slug is already taken' }
+    if (error.code === '23505') return { error: 'Ce lien est déjà utilisé, choisissez-en un autre' }
     return { error: error.message }
   }
 

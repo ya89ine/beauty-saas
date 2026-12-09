@@ -1,6 +1,7 @@
 import { Calendar, Users, Clock, AlertCircle, Scissors, UserCheck, TrendingUp } from 'lucide-react'
 
 interface Props {
+  showRevenue?: boolean
   totalClients: number
   totalAppointments: number
   totalStaff: number
@@ -14,7 +15,7 @@ interface Props {
 }
 
 function formatCurrency(amount: number, currency: string): string {
-  if (!currency) return amount.toLocaleString('fr-MA', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+  if (!currency || currency === 'MAD' || currency === 'USD') return `${amount.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} DH`
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
@@ -79,26 +80,27 @@ export function StatsCards({
   revenueThisWeek,
   revenueThisMonth,
   currency,
+  showRevenue = true,
 }: Props) {
   const overviewStats = [
-    { label: "Today's appointments", value: todayCount,         Icon: Calendar,    emphasis: true },
-    { label: 'Pending confirmations', value: pendingCount,      Icon: AlertCircle, emphasis: true },
-    { label: 'Total clients',         value: totalClients,      Icon: Users },
-    { label: 'All-time appointments', value: totalAppointments, Icon: Clock },
-    { label: 'Staff members',         value: totalStaff,        Icon: UserCheck },
-    { label: 'Services offered',      value: totalServices,     Icon: Scissors },
+    { label: 'Rendez-vous aujourd’hui', value: todayCount,         Icon: Calendar,    emphasis: true },
+    { label: 'En attente de confirmation', value: pendingCount,      Icon: AlertCircle, emphasis: true },
+    { label: 'Clientes',         value: totalClients,      Icon: Users },
+    { label: 'Rendez-vous au total', value: totalAppointments, Icon: Clock },
+    { label: 'Membres de l’équipe',         value: totalStaff,        Icon: UserCheck },
+    { label: 'Prestations',      value: totalServices,     Icon: Scissors },
   ]
 
   const revenueStats = [
-    { label: 'Revenue today',      value: formatCurrency(revenueToday,      currency), Icon: TrendingUp },
-    { label: 'Revenue this week',  value: formatCurrency(revenueThisWeek,   currency), Icon: TrendingUp },
-    { label: 'Revenue this month', value: formatCurrency(revenueThisMonth,  currency), Icon: TrendingUp, emphasis: true },
+    { label: 'CA aujourd’hui',      value: formatCurrency(revenueToday,      currency), Icon: TrendingUp },
+    { label: 'CA cette semaine',  value: formatCurrency(revenueThisWeek,   currency), Icon: TrendingUp },
+    { label: 'CA ce mois-ci', value: formatCurrency(revenueThisMonth,  currency), Icon: TrendingUp, emphasis: true },
   ]
 
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-4">
-        <SectionHeading title="Overview" />
+        <SectionHeading title="Aperçu" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {overviewStats.map((s) => (
             <StatCard key={s.label} {...s} />
@@ -106,14 +108,16 @@ export function StatsCards({
         </div>
       </section>
 
+      {showRevenue && (
       <section className="flex flex-col gap-4">
-        <SectionHeading title="Revenue" />
+        <SectionHeading title="Chiffre d’affaires" />
         <div className="grid gap-4 sm:grid-cols-3">
           {revenueStats.map((s) => (
             <StatCard key={s.label} {...s} />
           ))}
         </div>
       </section>
+      )}
     </div>
   )
 }

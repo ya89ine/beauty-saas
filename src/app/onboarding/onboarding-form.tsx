@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,6 +10,10 @@ type State = { error?: string; success?: boolean } | undefined
 
 export function OnboardingForm() {
   const [state, action, pending] = useActionState<State, FormData>(createClinic, undefined)
+  const [slug, setSlug] = useState('')
+  const [slugTouched, setSlugTouched] = useState(false)
+  const [origin, setOrigin] = useState('')
+  useEffect(() => setOrigin(window.location.host), [])
 
   useEffect(() => {
     if (state?.success) {
@@ -28,55 +32,70 @@ export function OnboardingForm() {
       )}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="name">Clinic name</Label>
+        <Label htmlFor="name">Nom du centre</Label>
         <Input
           id="name"
           name="name"
-          placeholder="Glow Beauty Studio"
+          placeholder="Jeunesse Éternelle"
           required
+          onChange={(e) => {
+            if (!slugTouched) setSlug(slugify(e.target.value))
+          }}
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="slug">
-          Booking URL slug
+          Lien de réservation
           <span className="ml-2 text-xs text-muted-foreground">
-            glowbook.app/book/<em>your-slug</em>
+            {origin}/book/<em>{slug || 'mon-centre'}</em>
           </span>
         </Label>
         <Input
           id="slug"
           name="slug"
-          placeholder="glow-beauty-studio"
+          placeholder="mon-centre"
           pattern="[a-z0-9-]+"
-          title="Lowercase letters, numbers, and hyphens only"
+          title="Lettres minuscules, chiffres et tirets uniquement"
           required
+          value={slug}
+          onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)) }}
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Business email (optional)</Label>
+        <Label htmlFor="email">Email du centre (optionnel)</Label>
         <Input
           id="email"
           name="email"
           type="email"
-          placeholder="contact@yourbeautyclinic.com"
+          placeholder="contact@moncentre.ma"
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="phone">Business phone (optional)</Label>
+        <Label htmlFor="phone">Téléphone du centre (optionnel)</Label>
         <Input
           id="phone"
           name="phone"
           type="tel"
-          placeholder="+1 (555) 000-0000"
+          placeholder="+212 6 00 00 00 00"
         />
       </div>
 
       <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? 'Creating your clinic…' : 'Create clinic & go to dashboard'}
+        {pending ? 'Création du centre…' : 'Créer le centre et continuer'}
       </Button>
     </form>
   )
+}
+
+function slugify(v: string): string {
+  return v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
 }

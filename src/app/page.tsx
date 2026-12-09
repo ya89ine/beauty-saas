@@ -15,10 +15,10 @@ export default function LandingPage() {
           </div>
           <nav className="flex items-center gap-2">
             <Button variant="ghost" size="sm" render={<Link href="/login" />}>
-              Sign in
+              Se connecter
             </Button>
             <Button size="sm" render={<Link href="/signup" />}>
-              Get started
+              Commencer
             </Button>
           </nav>
         </div>
@@ -28,21 +28,21 @@ export default function LandingPage() {
       <section className="flex flex-1 flex-col items-center justify-center px-6 py-28 text-center">
         <Badge variant="secondary" className="mb-6 gap-1.5 border border-border/70 bg-card/60 backdrop-blur">
           <Star className="h-3 w-3 fill-primary text-primary" />
-          Built for beauty professionals
+          Conçu pour les centres esthétiques
         </Badge>
         <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-          Manage your beauty center{' '}
+          Gérez votre centre{' '}
           <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-            effortlessly
+            sans effort
           </span>
         </h1>
         <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground">
-          Appointments, clients, staff, and services — all in one clean dashboard.
-          Let your clients book online while you focus on what you do best.
+          Rendez-vous, clientes, équipe et forfaits réunis dans un seul espace.
+          Vos clientes réservent en ligne pendant que vous vous occupez d’elles.
         </p>
         <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
           <Button size="lg" className="h-11 gap-2 px-6 text-sm" render={<Link href="/signup" />}>
-            Start free trial
+            Essai gratuit
             <ArrowRight className="h-4 w-4" />
           </Button>
           <Button
@@ -51,11 +51,11 @@ export default function LandingPage() {
             className="h-11 px-6 text-sm"
             render={<Link href="/login" />}
           >
-            Sign in to dashboard
+            Accéder à mon espace
           </Button>
         </div>
         <p className="mt-6 text-xs text-muted-foreground">
-          14-day free trial · No credit card required
+          14 jours d’essai gratuit · Sans carte bancaire
         </p>
       </section>
 
@@ -64,10 +64,10 @@ export default function LandingPage() {
         <div className="mx-auto max-w-5xl">
           <div className="mb-14 flex flex-col items-center text-center">
             <h2 className="text-3xl font-semibold tracking-tight">
-              Everything you need
+              Tout ce qu’il faut
             </h2>
             <p className="mt-3 max-w-md text-sm text-muted-foreground">
-              Premium tools, designed for the way your studio actually works.
+              Des outils pensés pour le quotidien de votre centre.
             </p>
           </div>
           <div className="grid gap-6 sm:grid-cols-3">
@@ -100,20 +100,20 @@ export default function LandingPage() {
 const features = [
   {
     Icon: Calendar,
-    title: 'Smart Scheduling',
+    title: 'Agenda intelligent',
     description:
-      'Visual calendar, drag-and-drop bookings, and automated reminders keep your schedule tight.',
+      'Agenda visuel, glisser-déposer et rappels automatiques pour un planning bien rempli.',
   },
   {
     Icon: Users,
-    title: 'Client Management',
+    title: 'Fichier clientes',
     description:
-      'Full client profiles, history, and notes so every visit feels personal.',
+      'Fiches clientes, historique et notes pour un suivi personnalisé.',
   },
   {
     Icon: Sparkles,
-    title: 'Public Booking',
+    title: 'Réservation en ligne',
     description:
-      'A branded booking page your clients can use 24/7 — no phone calls required.',
+      'Une page de réservation disponible 24h/24, sans appel téléphonique.',
   },
 ]

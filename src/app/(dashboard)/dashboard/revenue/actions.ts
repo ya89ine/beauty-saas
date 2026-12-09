@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getAuthorizedClinic } from '@/lib/get-clinic'
 
 export async function updateAppointmentPrice(id: string, price: number | null): Promise<void> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return
 
   const admin = createAdminClient()
@@ -19,7 +19,7 @@ export async function updateAppointmentPrice(id: string, price: number | null): 
 }
 
 export async function toggleAppointmentPaid(id: string, is_paid: boolean): Promise<void> {
-  const auth = await getAuthorizedClinic()
+  const auth = await getAuthorizedClinic({ manage: true })
   if ('error' in auth) return
 
   const admin = createAdminClient()

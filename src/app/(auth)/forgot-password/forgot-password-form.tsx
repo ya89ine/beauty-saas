@@ -51,7 +51,7 @@ export function ForgotPasswordForm() {
       </div>
 
       <Button type="submit" className="mt-1 h-10 w-full text-sm" disabled={pending}>
-        {pending ? 'Sending link…' : 'Send reset link'}
+        {pending ? 'Envoi du lien…' : 'Envoyer le lien'}
       </Button>
     </form>
   )

@@ -41,12 +41,12 @@ export function LoginForm() {
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="password" className="text-xs font-medium">Password</Label>
+          <Label htmlFor="password" className="text-xs font-medium">Mot de passe</Label>
           <Link
             href="/forgot-password"
             className="text-xs font-medium text-primary hover:underline"
           >
-            Forgot password?
+            Mot de passe oublié ?
           </Link>
         </div>
         <PasswordInput
@@ -60,7 +60,7 @@ export function LoginForm() {
       </div>
 
       <Button type="submit" className="mt-1 h-10 w-full text-sm" disabled={pending}>
-        {pending ? 'Signing in…' : 'Sign in'}
+        {pending ? 'Connexion…' : 'Se connecter'}
       </Button>
     </form>
   )

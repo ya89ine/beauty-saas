@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAuthorizedClinic } from '@/lib/get-clinic'
 import type { Database } from '@/types/database'
+import { pushAppointmentToGhl, pushClientToGhl, removeAppointmentFromGhl, syncSafely } from '@/lib/ghl/sync'
 
 type Result = { error?: string; success?: boolean }
 type AptStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show'
@@ -19,7 +20,7 @@ function fmtSupabaseError(
 ): string {
   if (!err) return prefix
   const parts = [err.message, err.details, err.hint].filter(Boolean) as string[]
-  const body = parts.length > 0 ? parts.join(' — ') : 'unknown error'
+  const body = parts.length > 0 ? parts.join(' — ') : 'erreur inconnue'
   return err.code ? `${prefix}: ${body} (${err.code})` : `${prefix}: ${body}`
 }
 
@@ -80,8 +81,8 @@ async function findStaffConflict(
 
 function formatConflict(c: { client_name: string; starts_at: string; ends_at: string }): string {
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  return `Time slot overlaps with ${c.client_name} (${fmt(c.starts_at)}–${fmt(c.ends_at)})`
+    new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' })
+  return `Ce créneau chevauche le rendez-vous de ${c.client_name} (${fmt(c.starts_at)}–${fmt(c.ends_at)})`
 }
 
 // ─── Smart client lookup ─────────────────────────────────────────────────────
@@ -110,7 +111,7 @@ export async function searchClients(query: string): Promise<{
     .order('name')
     .limit(10)
 
-  if (error) return { error: 'Search failed' }
+  if (error) return { error: 'La recherche a échoué' }
   return { clients: data ?? [] }
 }
 
@@ -151,7 +152,7 @@ export async function getClientActivePackages(clientId: string): Promise<{
 
   if (error) {
     console.error('[appointments.getClientActivePackages] failed', error)
-    return { error: fmtSupabaseError('Failed to load packages', error) }
+    return { error: fmtSupabaseError('Impossible de charger les forfaits', error) }
   }
 
   // Generated Supabase types don't model the packages→services FK, so PostgREST
@@ -208,11 +209,11 @@ async function loadActivePackage(
     .eq('id', packageId)
     .eq('clinic_id', clinicId)
     .maybeSingle()
-  if (error) return { error: fmtSupabaseError('Failed to load package', error) }
-  if (!data) return { error: 'Package not found' }
-  if (data.client_id !== expectedClientId) return { error: 'Package does not belong to this client' }
-  if (data.status !== 'active') return { error: 'Package is not active' }
-  if (!data.service_id) return { error: 'Package has no service attached — set a service on the package first' }
+  if (error) return { error: fmtSupabaseError('Impossible de charger le forfait', error) }
+  if (!data) return { error: 'Forfait introuvable' }
+  if (data.client_id !== expectedClientId) return { error: 'Ce forfait n’appartient pas à cette cliente' }
+  if (data.status !== 'active') return { error: 'Ce forfait n’est plus actif' }
+  if (!data.service_id) return { error: 'Ce forfait n’a pas de prestation — ajoutez-en une au forfait' }
   const { data: svc } = await admin
     .from('services')
     .select('duration_minutes')
@@ -227,6 +228,57 @@ async function loadActivePackage(
   }
 }
 
+
+// Resolves what is being booked: a session from an active package, or a
+// single session of a service (no package) charged at the service price.
+async function resolveBooking(
+  admin: SupabaseClient<Database>,
+  clinicId: string,
+  clientId: string,
+  packageId: string,
+  serviceId: string,
+): Promise<
+  | { error: string }
+  | { serviceId: string; packageId: string | null; defaultDuration: number; price: number | null }
+> {
+  if (packageId) {
+    const pkg = await loadActivePackage(admin, clinicId, packageId, clientId)
+    if ('error' in pkg) return { error: pkg.error }
+    return { serviceId: pkg.service_id, packageId: pkg.id, defaultDuration: pkg.defaultDuration, price: null }
+  }
+  if (!serviceId) return { error: 'Choisissez un forfait ou une prestation' }
+  const { data: svc } = await admin
+    .from('services')
+    .select('id, duration_minutes, price')
+    .eq('id', serviceId)
+    .eq('clinic_id', clinicId)
+    .maybeSingle()
+  if (!svc) return { error: 'Prestation introuvable' }
+  return { serviceId: svc.id, packageId: null, defaultDuration: svc.duration_minutes, price: Number(svc.price) }
+}
+
+// Creates a client on the fly from the appointment form (name + phone), so
+// the reception can book a new person without leaving the calendar.
+export async function quickCreateClient(
+  name: string,
+  phone: string,
+): Promise<{ error?: string; client?: ClientSummary }> {
+  const auth = await getAuthorizedClinic()
+  if ('error' in auth) return { error: auth.error }
+  const cleanName = name.trim()
+  if (!cleanName) return { error: 'Le nom est obligatoire' }
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('clients')
+    .insert({ clinic_id: auth.clinicId, name: cleanName, phone: phone.trim() || null })
+    .select('id, name, email, phone')
+    .single()
+  if (error || !data) return { error: 'Impossible de créer la cliente' }
+  await syncSafely('quick create client', () => pushClientToGhl(data.id))
+  revalidatePath('/dashboard/clients')
+  return { client: data }
+}
+
 export async function createAppointment(formData: FormData): Promise<Result> {
   try {
     const auth = await getAuthorizedClinic()
@@ -235,11 +287,11 @@ export async function createAppointment(formData: FormData): Promise<Result> {
 
     const clientId = ((formData.get('client_id') as string) ?? '').trim()
     const packageId = ((formData.get('package_id') as string) ?? '').trim()
+    const serviceIdInput = ((formData.get('service_id') as string) ?? '').trim()
     const startsAtStr = (formData.get('starts_at') as string) ?? ''
 
-    if (!clientId) return { error: 'Please select a client' }
-    if (!packageId) return { error: 'Please select a package for this client' }
-    if (!startsAtStr) return { error: 'Start date/time is required' }
+    if (!clientId) return { error: 'Choisissez une cliente' }
+    if (!startsAtStr) return { error: 'La date et l’heure sont obligatoires' }
 
     const admin = createAdminClient()
 
@@ -251,24 +303,22 @@ export async function createAppointment(formData: FormData): Promise<Result> {
       .eq('id', clientId)
       .eq('clinic_id', clinicId)
       .maybeSingle()
-    if (clientErr) return { error: fmtSupabaseError('Failed to load client', clientErr) }
-    if (!client) return { error: 'Client not found' }
+    if (clientErr) return { error: fmtSupabaseError('Impossible de charger la cliente', clientErr) }
+    if (!client) return { error: 'Cliente introuvable' }
 
-    // Validate the package and pull its service_id (the appointment cannot
-    // store its own service — the service comes from the package).
-    const pkg = await loadActivePackage(admin, clinicId, packageId, client.id)
+    const pkg = await resolveBooking(admin, clinicId, client.id, packageId, serviceIdInput)
     if ('error' in pkg) return { error: pkg.error }
 
     const duration = parseDuration(formData.get('duration_minutes'), pkg.defaultDuration)
-    if (duration === null) return { error: 'Invalid duration' }
+    if (duration === null) return { error: 'Durée invalide' }
     if (duration % SLOT_MINUTES !== 0) {
-      return { error: `Duration must be a multiple of ${SLOT_MINUTES} minutes` }
+      return { error: `La durée doit être un multiple de ${SLOT_MINUTES} minutes` }
     }
 
     const startsAt = new Date(startsAtStr)
-    if (isNaN(startsAt.getTime())) return { error: 'Invalid start date/time' }
+    if (isNaN(startsAt.getTime())) return { error: 'Date ou heure invalide' }
     if (!isOnSlot(startsAt)) {
-      return { error: `Start time must align to a ${SLOT_MINUTES}-minute slot (00, 15, 30, 45)` }
+      return { error: `L’heure doit tomber sur un créneau de ${SLOT_MINUTES} minutes (00, 15, 30, 45)` }
     }
     const endsAt = new Date(startsAt.getTime() + duration * 60_000)
 
@@ -282,29 +332,32 @@ export async function createAppointment(formData: FormData): Promise<Result> {
       if (conflict) return { error: formatConflict(conflict) }
     }
 
-    const { error } = await admin.from('appointments').insert({
+    const { data: inserted, error } = await admin.from('appointments').insert({
       clinic_id: clinicId,
       client_id: client.id,
       client_name: client.name,
       client_email: client.email,
       client_phone: client.phone,
-      service_id: pkg.service_id,
+      service_id: pkg.serviceId,
       staff_id: staffId,
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       status: newStatus,
       notes: (formData.get('notes') as string) || null,
-      package_id: pkg.id,
-    })
+      package_id: pkg.packageId,
+      price: pkg.price,
+    }).select('id').single()
 
-    if (error) {
+    if (error || !inserted) {
       console.error('[appointments.create] insert appointments failed', error)
-      return { error: fmtSupabaseError('Failed to create appointment', error) }
+      return { error: fmtSupabaseError('Impossible de créer le rendez-vous', error) }
     }
 
-    if (newStatus === 'completed') {
-      await incrementPackageSessions(admin, pkg.id)
+    if (newStatus === 'completed' && pkg.packageId) {
+      await incrementPackageSessions(admin, pkg.packageId)
     }
+
+    await syncSafely('create appointment', () => pushAppointmentToGhl(inserted.id))
 
     revalidatePath('/dashboard/appointments')
     revalidatePath('/dashboard/packages')
@@ -314,7 +367,7 @@ export async function createAppointment(formData: FormData): Promise<Result> {
   } catch (e) {
     console.error('[appointments.create] unexpected error', e)
     const msg = e instanceof Error ? e.message : String(e)
-    return { error: `Failed to create appointment: ${msg}` }
+    return { error: `Impossible de créer le rendez-vous : ${msg}` }
   }
 }
 
@@ -325,22 +378,22 @@ export async function updateAppointment(id: string, formData: FormData): Promise
 
   const clientId = ((formData.get('client_id') as string) ?? '').trim()
   const packageId = ((formData.get('package_id') as string) ?? '').trim()
+  const serviceIdInput = ((formData.get('service_id') as string) ?? '').trim()
   const startsAtStr = (formData.get('starts_at') as string) ?? ''
 
-  if (!clientId) return { error: 'Please select a client' }
-  if (!packageId) return { error: 'Please select a package for this client' }
-  if (!startsAtStr) return { error: 'Start date/time is required' }
+  if (!clientId) return { error: 'Choisissez une cliente' }
+  if (!startsAtStr) return { error: 'La date et l’heure sont obligatoires' }
 
   const admin = createAdminClient()
 
   const { data: currentApt } = await admin
     .from('appointments')
-    .select('status, package_id, client_id, service_id')
+    .select('status, package_id, client_id, service_id, price')
     .eq('id', id)
     .eq('clinic_id', clinicId)
     .single()
 
-  if (!currentApt) return { error: 'Appointment not found' }
+  if (!currentApt) return { error: 'Rendez-vous introuvable' }
 
   const { data: client, error: clientErr } = await admin
     .from('clients')
@@ -348,22 +401,32 @@ export async function updateAppointment(id: string, formData: FormData): Promise
     .eq('id', clientId)
     .eq('clinic_id', clinicId)
     .maybeSingle()
-  if (clientErr) return { error: fmtSupabaseError('Failed to load client', clientErr) }
-  if (!client) return { error: 'Client not found' }
+  if (clientErr) return { error: fmtSupabaseError('Impossible de charger la cliente', clientErr) }
+  if (!client) return { error: 'Cliente introuvable' }
 
-  const pkg = await loadActivePackage(admin, clinicId, packageId, client.id)
+  // Keep an already-booked package even if it has since been completed, so
+  // editing the last session of a package does not fail.
+  const keepPackage = !!packageId && packageId === currentApt.package_id
+  const pkg = keepPackage
+    ? { serviceId: currentApt.service_id, packageId: currentApt.package_id as string, defaultDuration: 60, price: null }
+    : await resolveBooking(admin, clinicId, client.id, packageId, serviceIdInput)
   if ('error' in pkg) return { error: pkg.error }
+  const price = pkg.packageId
+    ? null
+    : !currentApt.package_id && pkg.serviceId === currentApt.service_id && currentApt.price !== null
+      ? currentApt.price
+      : pkg.price
 
   const duration = parseDuration(formData.get('duration_minutes'), pkg.defaultDuration)
-  if (duration === null) return { error: 'Invalid duration' }
+  if (duration === null) return { error: 'Durée invalide' }
   if (duration % SLOT_MINUTES !== 0) {
-    return { error: `Duration must be a multiple of ${SLOT_MINUTES} minutes` }
+    return { error: `La durée doit être un multiple de ${SLOT_MINUTES} minutes` }
   }
 
   const startsAt = new Date(startsAtStr)
-  if (isNaN(startsAt.getTime())) return { error: 'Invalid start date/time' }
+  if (isNaN(startsAt.getTime())) return { error: 'Date ou heure invalide' }
   if (!isOnSlot(startsAt)) {
-    return { error: `Start time must align to a ${SLOT_MINUTES}-minute slot (00, 15, 30, 45)` }
+    return { error: `L’heure doit tomber sur un créneau de ${SLOT_MINUTES} minutes (00, 15, 30, 45)` }
   }
   const endsAt = new Date(startsAt.getTime() + duration * 60_000)
 
@@ -382,18 +445,19 @@ export async function updateAppointment(id: string, formData: FormData): Promise
       client_name: client.name,
       client_email: client.email,
       client_phone: client.phone,
-      service_id: pkg.service_id,
+      service_id: pkg.serviceId,
       staff_id: staffId,
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       status: newStatus,
       notes: (formData.get('notes') as string) || null,
-      package_id: pkg.id,
+      package_id: pkg.packageId,
+      price,
     })
     .eq('id', id)
     .eq('clinic_id', clinicId)
 
-  if (error) return { error: 'Failed to update appointment' }
+  if (error) return { error: 'Impossible de modifier le rendez-vous' }
 
   // Session counter sync — keeps the package's `completed_sessions` honest
   // without ever double-counting a completed appointment:
@@ -404,17 +468,19 @@ export async function updateAppointment(id: string, formData: FormData): Promise
   const wasCompleted = currentApt.status === 'completed'
   const isCompleted = newStatus === 'completed'
   if (!wasCompleted && isCompleted) {
-    await incrementPackageSessions(admin, pkg.id)
+    if (pkg.packageId) await incrementPackageSessions(admin, pkg.packageId)
   } else if (wasCompleted && !isCompleted && currentApt.package_id) {
     await decrementPackageSessions(admin, currentApt.package_id)
   } else if (
     wasCompleted &&
     isCompleted &&
-    currentApt.package_id !== pkg.id
+    currentApt.package_id !== pkg.packageId
   ) {
     if (currentApt.package_id) await decrementPackageSessions(admin, currentApt.package_id)
-    await incrementPackageSessions(admin, pkg.id)
+    if (pkg.packageId) await incrementPackageSessions(admin, pkg.packageId)
   }
+
+  await syncSafely('update appointment', () => pushAppointmentToGhl(id))
 
   revalidatePath('/dashboard/appointments')
   revalidatePath('/dashboard/packages')
@@ -433,7 +499,7 @@ export async function deleteAppointment(id: string): Promise<Result> {
   // Read first so we can reverse any package credit the appointment held.
   const { data: existing } = await admin
     .from('appointments')
-    .select('status, package_id')
+    .select('status, package_id, ghl_event_id')
     .eq('id', id)
     .eq('clinic_id', clinicId)
     .maybeSingle()
@@ -444,11 +510,13 @@ export async function deleteAppointment(id: string): Promise<Result> {
     .eq('id', id)
     .eq('clinic_id', clinicId)
 
-  if (error) return { error: 'Failed to delete appointment' }
+  if (error) return { error: 'Impossible de supprimer le rendez-vous' }
 
   if (existing?.status === 'completed' && existing.package_id) {
     await decrementPackageSessions(admin, existing.package_id)
   }
+
+  await syncSafely('delete appointment', () => removeAppointmentFromGhl(clinicId, existing?.ghl_event_id ?? null))
 
   revalidatePath('/dashboard/appointments')
   revalidatePath('/dashboard/packages')
@@ -527,7 +595,7 @@ export async function autoCompletePastAppointments(clinicId: string): Promise<{
     .from('appointments')
     .select('id, package_id, status')
     .eq('clinic_id', clinicId)
-    .in('status', ['pending', 'confirmed'])
+    .eq('status', 'confirmed')
     .lt('ends_at', nowIso)
 
   if (!stale || stale.length === 0) return { completed: 0 }
