@@ -44,9 +44,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 const ROLE_LABELS: Record<Staff['role'], string> = {
-  owner: 'Owner',
-  manager: 'Manager',
-  staff: 'Staff',
+  owner: 'Propriétaire',
+  manager: 'Gérante',
+  staff: 'Praticienne',
 }
 
 interface Props {
@@ -90,17 +90,17 @@ export function StaffClient({ staffList }: Props) {
         return
       }
       setOpen(false)
-      toast.success(editing ? 'Staff member updated' : 'Staff member added')
+      toast.success(editing ? 'Membre mis à jour' : 'Membre ajouté')
       router.refresh()
     })
   }
 
   function handleDelete(s: Staff) {
     if (s.role === 'owner') {
-      toast.error('Cannot delete the clinic owner')
+      toast.error('Impossible de supprimer la propriétaire du centre')
       return
     }
-    if (!confirm(`Remove "${s.name}" from the team?`)) return
+    if (!confirm(`Retirer « ${s.name} » de l’équipe ? Son accès sera supprimé.`)) return
 
     startTransition(async () => {
       const result = await deleteStaff(s.id)
@@ -108,7 +108,7 @@ export function StaffClient({ staffList }: Props) {
         toast.error(result.error)
         return
       }
-      toast.success('Staff member removed')
+      toast.success('Membre retiré')
       router.refresh()
     })
   }
@@ -117,27 +117,27 @@ export function StaffClient({ staffList }: Props) {
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Staff</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Équipe</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage your team members and their roles
+            Gérez les membres de votre équipe et leurs accès
           </p>
         </div>
         <Button onClick={openCreate}>
           <Plus />
-          Add Staff
+          Ajouter un membre
         </Button>
       </div>
 
       {staffList.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card py-24 text-center shadow-card">
           <UserCheck className="h-10 w-10 text-muted-foreground/40" />
-          <p className="font-medium">No staff members yet</p>
+          <p className="font-medium">Aucun membre pour le moment</p>
           <p className="text-sm text-muted-foreground">
-            Add team members to assign them to appointments.
+            Ajoutez votre équipe pour lui attribuer des rendez-vous.
           </p>
           <Button onClick={openCreate} className="mt-2">
             <Plus />
-            Add Staff
+            Ajouter un membre
           </Button>
         </div>
       ) : (
@@ -145,11 +145,11 @@ export function StaffClient({ staffList }: Props) {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Name</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Nom</TableHead>
                 <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Email</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Phone</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Role</TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Téléphone</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rôle</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Accès</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -184,7 +184,7 @@ export function StaffClient({ staffList }: Props) {
                         : 'bg-muted text-muted-foreground'
                     }`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${s.is_active ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
-                      {s.is_active ? 'Active' : 'Inactive'}
+                      {!s.is_active ? 'Désactivé' : s.user_id ? 'Peut se connecter' : 'Sans accès'}
                     </span>
                   </TableCell>
                   <TableCell>
@@ -196,7 +196,7 @@ export function StaffClient({ staffList }: Props) {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => openEdit(s)}>
                           <Pencil />
-                          Edit
+                          Modifier
                         </DropdownMenuItem>
                         {s.role !== 'owner' && (
                           <>
@@ -206,7 +206,7 @@ export function StaffClient({ staffList }: Props) {
                               onClick={() => handleDelete(s)}
                             >
                               <Trash2 />
-                              Remove
+                              Retirer
                             </DropdownMenuItem>
                           </>
                         )}
@@ -223,7 +223,7 @@ export function StaffClient({ staffList }: Props) {
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Staff Member' : 'Add Staff Member'}</DialogTitle>
+            <DialogTitle>{editing ? 'Modifier le membre' : 'Ajouter un membre'}</DialogTitle>
           </DialogHeader>
 
           <form
@@ -239,7 +239,7 @@ export function StaffClient({ staffList }: Props) {
             )}
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Full name *</Label>
+              <Label htmlFor="name">Nom complet *</Label>
               <Input
                 id="name"
                 name="name"
@@ -262,7 +262,7 @@ export function StaffClient({ staffList }: Props) {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="phone">Phone</Label>
+                <Label htmlFor="phone">Téléphone</Label>
                 <Input
                   id="phone"
                   name="phone"
@@ -274,16 +274,16 @@ export function StaffClient({ staffList }: Props) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="role">Role</Label>
+              <Label htmlFor="role">Rôle</Label>
               <select
                 id="role"
                 name="role"
                 defaultValue={editing?.role ?? 'staff'}
                 className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring cursor-pointer"
               >
-                <option value="owner">Owner</option>
-                <option value="manager">Manager</option>
-                <option value="staff">Staff</option>
+                {editing?.role === 'owner' && <option value="owner">Propriétaire</option>}
+                <option value="manager">Gérante (accès complet)</option>
+                <option value="staff">Praticienne (agenda et clientes)</option>
               </select>
             </div>
 
@@ -295,7 +295,24 @@ export function StaffClient({ staffList }: Props) {
                 defaultChecked={editing ? editing.is_active : true}
                 className="h-4 w-4 rounded border-input accent-primary"
               />
-              <Label htmlFor="is_active">Active</Label>
+              <Label htmlFor="is_active">Actif</Label>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="password">
+                {editing?.user_id ? 'Nouveau mot de passe' : 'Mot de passe de connexion'}
+              </Label>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                minLength={8}
+                autoComplete="new-password"
+                placeholder={editing?.user_id ? 'Laisser vide pour ne pas changer' : 'Optionnel — 8 caractères minimum'}
+              />
+              <p className="text-xs text-muted-foreground">
+                Avec un mot de passe, ce membre se connecte avec son email et voit l’agenda et les clientes.
+              </p>
             </div>
           </form>
 
@@ -306,10 +323,10 @@ export function StaffClient({ staffList }: Props) {
               disabled={isPending}
               onClick={() => setOpen(false)}
             >
-              Cancel
+              Annuler
             </Button>
             <Button type="submit" form="staff-form" disabled={isPending}>
-              {isPending ? 'Saving…' : editing ? 'Save Changes' : 'Add Staff'}
+              {isPending ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Ajouter'}
             </Button>
           </DialogFooter>
         </DialogContent>
