@@ -41,24 +41,27 @@ import {
 } from '@/components/ui/sidebar'
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { href: '/dashboard/appointments', label: 'Appointments', Icon: Calendar },
-  { href: '/dashboard/clients', label: 'Clients', Icon: Users },
-  { href: '/dashboard/staff', label: 'Staff', Icon: UserCheck },
-  { href: '/dashboard/services', label: 'Services', Icon: Scissors },
-  { href: '/dashboard/packages', label: 'Packages', Icon: Package },
-  { href: '/dashboard/revenue', label: 'Revenue', Icon: TrendingUp },
-  { href: '/dashboard/staff-performance', label: 'Performance', Icon: BarChart2 },
-  { href: '/dashboard/settings', label: 'Settings', Icon: Settings },
+  { href: '/dashboard', label: 'Tableau de bord', Icon: LayoutDashboard, manage: false },
+  { href: '/dashboard/appointments', label: 'Rendez-vous', Icon: Calendar, manage: false },
+  { href: '/dashboard/clients', label: 'Clientes', Icon: Users, manage: false },
+  { href: '/dashboard/staff', label: 'Équipe', Icon: UserCheck, manage: true },
+  { href: '/dashboard/services', label: 'Prestations', Icon: Scissors, manage: true },
+  { href: '/dashboard/packages', label: 'Forfaits', Icon: Package, manage: true },
+  { href: '/dashboard/revenue', label: 'Chiffre d’affaires', Icon: TrendingUp, manage: true },
+  { href: '/dashboard/staff-performance', label: 'Performance', Icon: BarChart2, manage: true },
+  { href: '/dashboard/settings', label: 'Paramètres', Icon: Settings, manage: true },
 ]
 
 interface Props {
   user: User
   clinic: { id: string; name: string; slug: string } | null
+  role: 'owner' | 'manager' | 'staff'
   children: React.ReactNode
 }
 
-export function DashboardShell({ user, clinic, children }: Props) {
+export function DashboardShell({ user, clinic, role, children }: Props) {
+  const canManage = role === 'owner' || role === 'manager'
+  const visibleNav = navItems.filter((item) => canManage || !item.manage)
   const pathname = usePathname()
   const router = useRouter()
 
@@ -90,7 +93,7 @@ export function DashboardShell({ user, clinic, children }: Props) {
 
         <SidebarContent className="p-2">
           <SidebarMenu>
-            {navItems.map(({ href, label, Icon }) => {
+            {visibleNav.map(({ href, label, Icon }) => {
               const active =
                 href === '/dashboard'
                   ? pathname === '/dashboard'
@@ -128,7 +131,7 @@ export function DashboardShell({ user, clinic, children }: Props) {
               </Avatar>
               <div className="flex min-w-0 flex-col text-left">
                 <span className="truncate text-sm font-medium">
-                  {displayName ?? 'Account'}
+                  {displayName ?? 'Mon compte'}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                   {user.email}
@@ -138,18 +141,20 @@ export function DashboardShell({ user, clinic, children }: Props) {
             </DropdownMenuTrigger>
 
             <DropdownMenuContent side="top" align="start" className="w-56">
-              <DropdownMenuItem
-                onClick={() => router.push('/dashboard/settings')}
-              >
-                Settings
-              </DropdownMenuItem>
+              {canManage && (
+                <DropdownMenuItem
+                  onClick={() => router.push('/dashboard/settings')}
+                >
+                  Paramètres
+                </DropdownMenuItem>
+              )}
               {clinic && (
                 <DropdownMenuItem
                   onClick={() =>
                     window.open(`/book/${clinic.slug}`, '_blank')
                   }
                 >
-                  View booking page
+                  Voir la page de réservation
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
@@ -158,7 +163,7 @@ export function DashboardShell({ user, clinic, children }: Props) {
                 onClick={() => signOut()}
               >
                 <LogOut className="mr-2 h-4 w-4" />
-                Sign out
+                Se déconnecter
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
