@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
+import { clinicIdFor } from '@/lib/membership'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { OnboardingForm } from './onboarding-form'
 import { Sparkles } from 'lucide-react'
 
-export const metadata: Metadata = { title: 'Set up your clinic' }
+export const metadata: Metadata = { title: 'Créer votre centre' }
 
 export default async function OnboardingPage() {
   const supabase = await createClient()
@@ -21,7 +22,7 @@ export default async function OnboardingPage() {
   const { data: clinic } = await admin
     .from('clinics')
     .select('id')
-    .eq('owner_id', user.id)
+    .eq('id', await clinicIdFor(user.id))
     .maybeSingle()
 
   if (clinic) redirect('/dashboard')
@@ -36,10 +37,10 @@ export default async function OnboardingPage() {
             </div>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight">
-            Set up your beauty center
+            Créez votre centre
           </h1>
           <p className="mt-2.5 text-sm text-muted-foreground">
-            This takes less than a minute. You can update everything later.
+            Moins d’une minute. Vous pourrez tout modifier ensuite.
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-card/95 p-8 shadow-card backdrop-blur-sm">
