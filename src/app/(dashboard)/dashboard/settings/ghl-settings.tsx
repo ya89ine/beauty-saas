@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -61,19 +61,32 @@ export function GhlSettings({ status }: { status: GhlStatus }) {
         </div>
       )}
 
-      <form onSubmit={onConnect} className="flex flex-col gap-3">
+      <form onSubmit={onConnect} autoComplete="off" className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="location_id">Location ID</Label>
-            <Input id="location_id" name="location_id" defaultValue={status.locationId ?? ''} placeholder="ex. GSSIk4j88qkRfKED0ezZ" />
+            <Input
+              id="location_id"
+              name="location_id"
+              autoComplete="off"
+              spellCheck={false}
+              data-1p-ignore
+              data-lpignore="true"
+              defaultValue={status.locationId ?? ''}
+              placeholder="ex. GSSIk4j88qkRfKED0ezZ"
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="token">Clé d’intégration privée</Label>
             <Input
               id="token"
               name="token"
-              type="password"
+              type="text"
               autoComplete="off"
+              spellCheck={false}
+              data-1p-ignore
+              data-lpignore="true"
+              style={{ WebkitTextSecurity: 'disc' } as CSSProperties}
               placeholder={status.connected ? 'Enregistrée — laisser vide pour la garder' : 'pit-…'}
             />
           </div>

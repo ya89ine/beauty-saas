@@ -69,6 +69,12 @@ export async function connectGhl(formData: FormData): Promise<Result> {
   const locationId = ((formData.get('location_id') as string) ?? '').trim()
   const token = ((formData.get('token') as string) ?? '').trim()
   if (!locationId) return { error: 'L’identifiant du compte (Location ID) est obligatoire' }
+  if (!/^[A-Za-z0-9]{15,30}$/.test(locationId)) {
+    return { error: 'Location ID invalide : il contient uniquement des lettres et des chiffres (ex. GSSIk4j88qkRfKED0ezZ). Vérifiez que le navigateur n’a rien ajouté.' }
+  }
+  if (token && !token.startsWith('pit-')) {
+    return { error: 'Clé invalide : une clé d’intégration privée OnePercent commence par « pit- ». Le navigateur a peut-être rempli un mot de passe à la place.' }
+  }
 
   const admin = createAdminClient()
   const { data: clinic } = await admin
