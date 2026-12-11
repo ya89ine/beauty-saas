@@ -28,10 +28,10 @@ export async function pushClientToGhl(clientId: string): Promise<string | null> 
   const admin = createAdminClient()
   const { data: client } = await admin
     .from('clients')
-    .select('id, clinic_id, name, phone, email, ghl_contact_id')
+    .select('id, clinic_id, name, phone, email, ghl_contact_id, is_demo')
     .eq('id', clientId)
     .maybeSingle()
-  if (!client) return null
+  if (!client || client.is_demo) return null
   const cfg = await getGhlConfig(admin, client.clinic_id)
   if (!cfg) return null
   const contactId = await ghl.upsertContact(cfg.token, cfg.locationId, client)
@@ -46,10 +46,12 @@ export async function pushAppointmentToGhl(appointmentId: string): Promise<void>
   const admin = createAdminClient()
   const { data: apt } = await admin
     .from('appointments')
-    .select('id, clinic_id, client_id, client_name, client_phone, client_email, staff_id, service_id, starts_at, ends_at, status, notes, ghl_event_id, service:services(name), staff:staff(ghl_user_id)')
+    .select('id, clinic_id, client_id, client_name, client_phone, client_email, staff_id, service_id, starts_at, ends_at, status, notes, ghl_event_id, service:services(name), staff:staff(ghl_user_id), client:clients(is_demo)')
     .eq('id', appointmentId)
     .maybeSingle()
   if (!apt) return
+  // Demo data never leaves GlowBook (no WhatsApp to fake numbers).
+  if ((apt.client as unknown as { is_demo: boolean } | null)?.is_demo) return
   const cfg = await getGhlConfig(admin, apt.clinic_id)
   if (!cfg) return
 
