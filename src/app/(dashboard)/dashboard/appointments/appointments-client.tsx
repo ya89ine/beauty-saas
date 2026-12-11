@@ -63,6 +63,7 @@ import {
   searchClients,
   importGhlContact,
   recentOnePercentContacts,
+  getReviewRequest,
   getClientActivePackages,
   quickCreateClient,
   type ClientSummary,
@@ -1604,7 +1605,7 @@ function AptFormDialog({
         </form>
 
         <DialogFooter className="sm:justify-between">
-          <div>
+          <div className="flex gap-2">
             {editing && onDelete && (
               <Button
                 variant="destructive"
@@ -1613,6 +1614,25 @@ function AptFormDialog({
                 onClick={() => onDelete(editing)}
               >
                 Supprimer
+              </Button>
+            )}
+            {editing && editing.status === 'completed' && (
+              <Button
+                variant="outline"
+                type="button"
+                onClick={async () => {
+                  const r = await getReviewRequest(editing.id)
+                  if (r.error || !r.message) { toast.error(r.error ?? 'Erreur'); return }
+                  if (r.alreadyRated) { toast.success(`Déjà notée : ${r.alreadyRated}/5`); return }
+                  const phone = (r.phone ?? '').replace(/[^0-9]/g, '').replace(/^0/, '212')
+                  if (phone) window.open(`https://wa.me/${phone}?text=${encodeURIComponent(r.message)}`, '_blank')
+                  else {
+                    await navigator.clipboard.writeText(r.message)
+                    toast.success('Message copié (pas de numéro)')
+                  }
+                }}
+              >
+                Demander un avis
               </Button>
             )}
           </div>

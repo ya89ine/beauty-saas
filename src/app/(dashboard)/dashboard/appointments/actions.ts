@@ -7,6 +7,7 @@ import { getAuthorizedClinic } from '@/lib/get-clinic'
 import type { Database } from '@/types/database'
 import { pushAppointmentToGhl, pushClientToGhl, removeAppointmentFromGhl, syncSafely, getGhlConfig } from '@/lib/ghl/sync'
 import * as ghl from '@/lib/ghl/client'
+import { ensureReviewToken, reviewUrl } from '@/lib/reviews'
 
 type Result = { error?: string; success?: boolean }
 type AptStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show'
@@ -719,4 +720,38 @@ export async function autoCompletePastAppointments(clinicId: string): Promise<{
   }
 
   return { completed: stale.length }
+}
+
+
+/** Review link + ready WhatsApp message for a completed appointment. */
+export async function getReviewRequest(appointmentId: string): Promise<{
+  error?: string
+  link?: string
+  phone?: string | null
+  message?: string
+  alreadyRated?: number | null
+}> {
+  const auth = await getAuthorizedClinic()
+  if ('error' in auth) return { error: auth.error }
+  const admin = createAdminClient()
+  const { data: apt } = await admin
+    .from('appointments')
+    .select('id, status, client_name, client_phone, staff:staff(name), clinic:clinics(name)')
+    .eq('id', appointmentId)
+    .eq('clinic_id', auth.clinicId)
+    .maybeSingle()
+  if (!apt) return { error: 'Rendez-vous introuvable' }
+  if (apt.status !== 'completed') return { error: 'La séance doit être terminée pour demander un avis.' }
+  const token = await ensureReviewToken(apt.id, admin)
+  if (!token) return { error: 'Impossible de créer le lien' }
+  const { data: review } = await admin.from('appointment_reviews').select('rating').eq('token', token).maybeSingle()
+  const link = reviewUrl(token)
+  const first = (apt.client_name ?? '').split(' ')[0]
+  const staffName = (apt.staff as unknown as { name: string } | null)?.name?.split(' ')[0]
+  const clinicName = (apt.clinic as unknown as { name: string } | null)?.name ?? ''
+  const message =
+    `Bonjour ${first}, merci pour votre visite chez ${clinicName} !\n` +
+    `Comment s’est passée votre séance${staffName ? ' avec ' + staffName : ''} ? ` +
+    `Votre avis compte beaucoup pour nous (30 secondes) : ${link}`
+  return { link, phone: apt.client_phone, message, alreadyRated: review?.rating ?? null }
 }
