@@ -110,6 +110,30 @@ export async function searchContacts(token: string, locationId: string, query: s
   }))
 }
 
+type RawContact = { id: string; contactName?: string; firstName?: string; lastName?: string; name?: string; phone?: string; email?: string }
+function toHit(c: RawContact): GhlContactHit {
+  return {
+    id: c.id,
+    name: (c.contactName || c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || c.phone || c.email || 'Contact').trim(),
+    phone: c.phone ?? null,
+    email: c.email ?? null,
+  }
+}
+
+/** Most recently added contacts (newest leads first). */
+export async function recentContacts(token: string, locationId: string, limit = 10): Promise<GhlContactHit[]> {
+  try {
+    const r = await ghlFetch<{ contacts?: RawContact[] }>(token, '/contacts/search', {
+      method: 'POST',
+      body: { locationId, pageLimit: limit, sort: [{ field: 'dateAdded', direction: 'desc' }] },
+    })
+    return (r.contacts ?? []).map(toHit)
+  } catch {
+    const r = await ghlFetch<{ contacts?: RawContact[] }>(token, '/contacts/', { query: { locationId, limit: String(limit) } })
+    return (r.contacts ?? []).map(toHit)
+  }
+}
+
 export type GhlAppointment = {
   id: string
   calendarId?: string
