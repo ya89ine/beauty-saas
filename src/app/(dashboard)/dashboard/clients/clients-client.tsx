@@ -27,6 +27,7 @@ function formatDH(n: number): string {
 import { toast } from 'sonner'
 import type { Client } from '@/types/database'
 import { createClient_, updateClient_, deleteClient_ } from './actions'
+import { OnePercentImport } from './onepercent-import'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -134,10 +135,13 @@ export function ClientsClient({ clients, billing }: Props) {
             Consultez et gérez le fichier de vos clientes
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus />
-          Ajouter une cliente
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <OnePercentImport />
+          <Button onClick={openCreate}>
+            <Plus />
+            Ajouter une cliente
+          </Button>
+        </div>
       </div>
 
       {clients.length === 0 ? (
@@ -193,11 +197,11 @@ export function ClientsClient({ clients, billing }: Props) {
                     <TableCell>
                       <div className="flex flex-col leading-tight">
                         <span className="text-sm font-medium tabular-nums">
-                          {b.sessionsUsed} <span className="text-muted-foreground font-normal">used</span>
+                          {b.sessionsUsed} <span className="text-muted-foreground font-normal">{b.sessionsUsed === 1 ? 'séance faite' : 'séances faites'}</span>
                         </span>
                         {b.activePackages > 0 ? (
                           <span className="text-xs text-muted-foreground tabular-nums">
-                            {b.sessionsRemaining} remaining · {b.activePackages} pkg
+                            {b.sessionsRemaining} restante{b.sessionsRemaining === 1 ? '' : 's'} · {b.activePackages} forfait{b.activePackages === 1 ? '' : 's'}
                           </span>
                         ) : (
                           <span className="text-xs text-muted-foreground/60">Aucun forfait actif</span>
