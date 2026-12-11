@@ -93,6 +93,23 @@ export async function upsertContact(
   return r.contact.id
 }
 
+export type GhlContactHit = { id: string; name: string; phone: string | null; email: string | null }
+
+/** Searches the location's contacts (name, phone or email). */
+export async function searchContacts(token: string, locationId: string, query: string, limit = 8): Promise<GhlContactHit[]> {
+  const r = await ghlFetch<{ contacts?: { id: string; contactName?: string; firstName?: string; lastName?: string; name?: string; phone?: string; email?: string }[] }>(
+    token,
+    '/contacts/',
+    { query: { locationId, query, limit: String(limit) } },
+  )
+  return (r.contacts ?? []).map((c) => ({
+    id: c.id,
+    name: (c.contactName || c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || c.phone || c.email || 'Contact').trim(),
+    phone: c.phone ?? null,
+    email: c.email ?? null,
+  }))
+}
+
 export type GhlAppointment = {
   id: string
   calendarId?: string

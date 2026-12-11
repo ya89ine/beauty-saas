@@ -7,6 +7,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import * as ghl from '@/lib/ghl/client'
+import { notifyClinic, formatWhen } from '@/lib/push'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -288,7 +289,7 @@ export async function handleGhlWebhook(
 
   const { data: existing } = await admin
     .from('appointments')
-    .select('id, service_id, staff_id')
+    .select('id, service_id, staff_id, status')
     .eq('clinic_id', clinicId)
     .eq('ghl_event_id', eventId)
     .maybeSingle()
@@ -308,6 +309,19 @@ export async function handleGhlWebhook(
         staff_id: staffId ?? existing.staff_id,
       })
       .eq('id', existing.id)
+    if (status === 'cancelled' && existing.status !== 'cancelled') {
+      const tz = await clinicTimezone(admin, clinicId)
+      await notifyClinic(
+        clinicId,
+        {
+          title: 'Rendez-vous annulé',
+          body: `${clientName} · ${formatWhen(start.toISOString(), tz)}`,
+          url: '/dashboard/appointments',
+          tag: `apt-${existing.id}`,
+        },
+        { staffId: staffId ?? existing.staff_id },
+      )
+    }
     return { type: 'appointment-updated', id: existing.id }
   }
 
@@ -335,5 +349,24 @@ export async function handleGhlWebhook(
     })
     .select('id')
     .single()
+  if (created && status !== 'cancelled') {
+    const tz = await clinicTimezone(admin, clinicId)
+    const { data: svcName } = await admin.from('services').select('name').eq('id', serviceId).maybeSingle()
+    await notifyClinic(
+      clinicId,
+      {
+        title: 'Nouveau rendez-vous (OnePercent)',
+        body: `${clientName}${svcName?.name && svcName.name !== 'Rendez-vous OnePercent' ? ' · ' + svcName.name : ''} · ${formatWhen(start.toISOString(), tz)}`,
+        url: '/dashboard/appointments',
+        tag: `apt-${created.id}`,
+      },
+      { staffId },
+    )
+  }
   return { type: 'appointment-created', id: created?.id ?? null }
+}
+
+async function clinicTimezone(admin: Admin, clinicId: string): Promise<string | null> {
+  const { data } = await admin.from('clinics').select('timezone').eq('id', clinicId).maybeSingle()
+  return data?.timezone ?? null
 }
