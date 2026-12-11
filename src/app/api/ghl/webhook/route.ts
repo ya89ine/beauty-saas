@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { handleGhlWebhook } from '@/lib/ghl/sync'
+import { handleGhlWebhook, WebhookRejected } from '@/lib/ghl/sync'
 
 // Receives GoHighLevel workflow webhooks (contact created/updated, appointment
 // booked/rescheduled/cancelled) for one clinic:
-//   POST /api/ghl/webhook?clinic=<clinic id>&secret=<clinic webhook secret>
-// The secret can also be sent in the `x-glowbook-secret` header.
+//   POST /api/ghl/webhook?clinic=<clinic id>[&secret=<clinic webhook secret>]
+// The secret can also be sent in the `x-glowbook-secret` header. Without it,
+// the request is only used as a notification: the appointment/contact is
+// re-fetched from the clinic's own OnePercent location with the stored key,
+// and nothing from the request body is trusted.
 export async function POST(req: NextRequest) {
   const clinicId = req.nextUrl.searchParams.get('clinic') ?? ''
   const secret = req.headers.get('x-glowbook-secret') ?? req.nextUrl.searchParams.get('secret') ?? ''
-  if (!/^[0-9a-f-]{36}$/i.test(clinicId) || !secret) {
+  if (!/^[0-9a-f-]{36}$/i.test(clinicId)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -21,11 +24,12 @@ export async function POST(req: NextRequest) {
     .eq('id', clinicId)
     .maybeSingle()
   const expected = clinic?.ghl_webhook_secret ?? ''
-  const ok =
+  const trusted =
+    !!secret &&
     !!expected &&
     expected.length === secret.length &&
     timingSafeEqual(Buffer.from(expected), Buffer.from(secret))
-  if (!clinic || !ok) {
+  if (!clinic || (secret && !trusted)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -37,9 +41,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await handleGhlWebhook(clinic.id, payload)
+    const result = await handleGhlWebhook(clinic.id, payload, { trusted })
     return NextResponse.json({ ok: true, ...result })
   } catch (e) {
+    if (e instanceof WebhookRejected) {
+      return NextResponse.json({ error: 'Rejected' }, { status: 403 })
+    }
     console.error('[ghl-webhook] failed', e)
     return NextResponse.json({ error: 'Sync failed' }, { status: 500 })
   }
