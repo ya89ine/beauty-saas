@@ -214,24 +214,48 @@ async function resolveServiceId(admin: Admin, clinicId: string, title: string | 
  * Handles a GoHighLevel workflow webhook. Accepts both the "standard data"
  * payload (contact fields + a `calendar` object) and flatter custom payloads.
  */
-export async function handleGhlWebhook(clinicId: string, payload: Payload): Promise<{ type: string; id?: string | null }> {
+export class WebhookRejected extends Error {}
+
+/**
+ * `trusted` = the request carried the clinic's webhook secret. Untrusted
+ * requests are accepted only for records that exist in the clinic's own
+ * OnePercent location, and only the data fetched from the API is used.
+ */
+export async function handleGhlWebhook(
+  clinicId: string,
+  payload: Payload,
+  opts: { trusted: boolean } = { trusted: true },
+): Promise<{ type: string; id?: string | null }> {
   const admin = createAdminClient()
   const cfg = await getGhlConfig(admin, clinicId)
+  if (!opts.trusted && !cfg) throw new WebhookRejected('OnePercent not connected')
 
   const calendar = (payload.calendar && typeof payload.calendar === 'object' ? payload.calendar : {}) as Payload
   const eventId = pick(calendar, 'appointmentId', 'appointment_id', 'eventId', 'id') ?? pick(payload, 'appointment_id', 'appointmentId', 'event_id')
 
   let contactId = pick(payload, 'contact_id', 'contactId') ?? pick(calendar, 'contactId')
-  let name = pick(payload, 'full_name', 'name', 'contact_name') ??
-    ([pick(payload, 'first_name'), pick(payload, 'last_name')].filter(Boolean).join(' ') || null)
-  let phone = pick(payload, 'phone', 'contact_phone')
-  let email = pick(payload, 'email', 'contact_email')
+  let name = opts.trusted
+    ? pick(payload, 'full_name', 'name', 'contact_name') ??
+      ([pick(payload, 'first_name'), pick(payload, 'last_name')].filter(Boolean).join(' ') || null)
+    : null
+  let phone = opts.trusted ? pick(payload, 'phone', 'contact_phone') : null
+  let email = opts.trusted ? pick(payload, 'email', 'contact_email') : null
 
   // Appointment details: prefer the authoritative API record when we can.
   let appt: ghl.GhlAppointment | null = null
   if (eventId && cfg) appt = await ghl.getAppointment(cfg.token, eventId)
+  if (!opts.trusted && eventId && !appt) throw new WebhookRejected('Unknown appointment')
+  // Only mirror the calendar chosen in GlowBook settings.
+  if (appt && cfg && appt.calendarId && appt.calendarId !== cfg.calendarId) return { type: 'other-calendar' }
   if (appt?.contactId) contactId = appt.contactId
-  if (contactId && cfg && (!name || !phone)) {
+  if (!opts.trusted) {
+    if (!contactId) throw new WebhookRejected('No contact')
+    const c = await ghl.getContact(cfg!.token, contactId)
+    if (!c) throw new WebhookRejected('Unknown contact')
+    name = c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || null
+    phone = c.phone ?? null
+    email = c.email ?? null
+  } else if (contactId && cfg && (!name || !phone)) {
     const c = await ghl.getContact(cfg.token, contactId)
     if (c) {
       name = name ?? (c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || null)
