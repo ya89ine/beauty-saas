@@ -75,7 +75,7 @@ export function StaffClient({ staffList }: Props) {
 
   function accessMessage(a: { name: string; link: string }) {
     const first = a.name.split(' ')[0]
-    return `Bonjour ${first}, voici votre accès à GlowBook. Cliquez sur ce lien (valable 24 h) et choisissez votre mot de passe : ${a.link}\nEnsuite, connectez-vous ici : ${window.location.origin}/login`
+    return `Bonjour ${first}, voici votre accès à GlowBook. Cliquez sur ce lien (valable 1 heure) et choisissez votre mot de passe : ${a.link}\nEnsuite, connectez-vous ici : ${window.location.origin}/login`
   }
 
   function openCreate() {
@@ -362,7 +362,7 @@ export function StaffClient({ staffList }: Props) {
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             Envoyez ce lien à {access?.name.split(' ')[0]}. En l’ouvrant, elle choisit elle-même son mot de passe.
-            Le lien fonctionne une seule fois, pendant 24 heures.
+            Le lien fonctionne une seule fois, pendant 1 heure. Générez-le juste avant de l’envoyer.
           </p>
           <div className="break-all rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs">{access?.link}</div>
           <DialogFooter className="gap-2 sm:gap-2">
