@@ -64,6 +64,11 @@ export async function pushAppointmentToGhl(appointmentId: string): Promise<void>
 
   const service = apt.service as unknown as { name: string } | null
   const staff = apt.staff as unknown as { ghl_user_id: string | null } | null
+  let assignedUserId = staff?.ghl_user_id ?? null
+  if (!assignedUserId) {
+    // Team calendars refuse appointments without a member: fall back to the calendar's first member.
+    assignedUserId = await ghl.getCalendarDefaultUser(cfg.token, cfg.calendarId).catch(() => null)
+  }
   const body: Record<string, unknown> = {
     calendarId: cfg.calendarId,
     locationId: cfg.locationId,
@@ -74,7 +79,7 @@ export async function pushAppointmentToGhl(appointmentId: string): Promise<void>
     appointmentStatus: ghl.toGhlStatus(apt.status),
     ignoreFreeSlotValidation: true,
     ignoreDateRange: true,
-    ...(staff?.ghl_user_id ? { assignedUserId: staff.ghl_user_id } : {}),
+    ...(assignedUserId ? { assignedUserId } : {}),
     ...(apt.notes ? { description: apt.notes } : {}),
   }
 

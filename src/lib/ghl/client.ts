@@ -55,6 +55,17 @@ export async function listCalendars(token: string, locationId: string): Promise<
   return r.calendars ?? []
 }
 
+/** First team member of a calendar (team / round-robin calendars require one). */
+export async function getCalendarDefaultUser(token: string, calendarId: string): Promise<string | null> {
+  const r = await ghlFetch<{ calendar?: { teamMembers?: { userId?: string; isPrimary?: boolean }[] } }>(
+    token,
+    `/calendars/${calendarId}`,
+  )
+  const members = r.calendar?.teamMembers ?? []
+  const primary = members.find((m) => m.isPrimary && m.userId) ?? members.find((m) => m.userId)
+  return primary?.userId ?? null
+}
+
 export async function listUsers(token: string, locationId: string): Promise<GhlUser[]> {
   const r = await ghlFetch<{ users?: GhlUser[] }>(token, '/users/', { query: { locationId } })
   return r.users ?? []
