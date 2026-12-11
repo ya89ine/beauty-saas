@@ -181,7 +181,7 @@ export function GhlSettings({ status }: { status: GhlStatus }) {
               <p className="text-xs text-muted-foreground">
                 Dans OnePercent, ajoutez une action « Webhook » (POST) avec ce lien dans les workflows
                 « Rendez-vous réservé / statut modifié » et « Contact créé ». Les rendez-vous pris par
-                l’assistante IA ou les formulaires arriveront alors dans GlowBook.
+                l’assistante IA ou les formulaires arriveront alors dans cet agenda.
               </p>
               <div className="flex items-center gap-2">
                 <code className="block flex-1 rounded-lg bg-muted px-3 py-2 text-xs break-all">{status.webhookUrl}</code>
