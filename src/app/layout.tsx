@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -20,6 +20,16 @@ export const metadata: Metadata = {
     template: '%s | OnePercent',
   },
   description: 'La gestion des rendez-vous pour les centres esthétiques',
+  applicationName: 'OnePercent',
+  appleWebApp: { capable: true, title: 'OnePercent', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#ffffff',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({
