@@ -135,6 +135,7 @@ export type Database = {
           date_of_birth: string | null
           avatar_url: string | null
           ghl_contact_id: string | null
+          is_demo: boolean
         }
         Insert: {
           id?: string
@@ -147,6 +148,7 @@ export type Database = {
           date_of_birth?: string | null
           avatar_url?: string | null
           ghl_contact_id?: string | null
+          is_demo?: boolean
         }
         Update: Partial<Database['public']['Tables']['clients']['Insert']>
         Relationships: []
