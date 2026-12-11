@@ -34,6 +34,7 @@ export type Database = {
           ghl_token: string | null
           ghl_calendar_id: string | null
           ghl_webhook_secret: string | null
+          google_review_url: string | null
         }
         Insert: {
           id?: string
@@ -59,6 +60,7 @@ export type Database = {
           ghl_token?: string | null
           ghl_calendar_id?: string | null
           ghl_webhook_secret?: string | null
+          google_review_url?: string | null
         }
         Update: Partial<Database['public']['Tables']['clinics']['Insert']>
         Relationships: []
@@ -251,6 +253,34 @@ export type Database = {
           notes?: string | null
         }
         Update: Partial<Database['public']['Tables']['package_payments']['Insert']>
+        Relationships: []
+      }
+      appointment_reviews: {
+        Row: {
+          id: string
+          clinic_id: string
+          appointment_id: string
+          staff_id: string | null
+          client_id: string | null
+          token: string
+          rating: number | null
+          comment: string | null
+          submitted_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          clinic_id: string
+          appointment_id: string
+          staff_id?: string | null
+          client_id?: string | null
+          token: string
+          rating?: number | null
+          comment?: string | null
+          submitted_at?: string | null
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['appointment_reviews']['Insert']>
         Relationships: []
       }
       app_config: {
