@@ -27,7 +27,7 @@ function formatDH(n: number): string {
 import { toast } from 'sonner'
 import type { Client } from '@/types/database'
 import { createClient_, updateClient_, deleteClient_ } from './actions'
-import { OnePercentImport } from './onepercent-import'
+import { OnePercentSuggestions } from './onepercent-import'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -76,10 +76,12 @@ export function ClientsClient({ clients, billing }: Props) {
   const [editing, setEditing] = useState<Client | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [nameQuery, setNameQuery] = useState('')
 
   function openCreate() {
     setEditing(null)
     setFormError(null)
+    setNameQuery('')
     setOpen(true)
   }
 
@@ -135,13 +137,10 @@ export function ClientsClient({ clients, billing }: Props) {
             Consultez et gérez le fichier de vos clientes
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <OnePercentImport />
-          <Button onClick={openCreate}>
-            <Plus />
-            Ajouter une cliente
-          </Button>
-        </div>
+        <Button onClick={openCreate}>
+          <Plus />
+          Ajouter une cliente
+        </Button>
       </div>
 
       {clients.length === 0 ? (
@@ -280,8 +279,20 @@ export function ClientsClient({ clients, billing }: Props) {
                 required
                 defaultValue={editing?.name}
                 placeholder="Sara Benali"
+                autoComplete="off"
+                onChange={(e) => { if (!editing) setNameQuery(e.target.value) }}
               />
             </div>
+
+            {!editing && (
+              <OnePercentSuggestions
+                query={nameQuery}
+                onAdded={() => {
+                  setOpen(false)
+                  router.refresh()
+                }}
+              />
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
