@@ -48,7 +48,7 @@ const navItems = [
   { href: '/dashboard/services', label: 'Prestations', Icon: Scissors, manage: true },
   { href: '/dashboard/packages', label: 'Forfaits', Icon: Package, manage: true },
   { href: '/dashboard/revenue', label: 'Chiffre d’affaires', Icon: TrendingUp, manage: true },
-  { href: '/dashboard/staff-performance', label: 'Performance', Icon: BarChart2, manage: true },
+  { href: '/dashboard/staff-performance', label: 'Performance', Icon: BarChart2, manage: false },
   { href: '/dashboard/settings', label: 'Paramètres', Icon: Settings, manage: true },
 ]
 
