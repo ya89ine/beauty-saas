@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { BrandLogo } from '@/components/brand-logo'
 import { usePathname, useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import {
@@ -10,7 +11,6 @@ import {
   UserCheck,
   LayoutDashboard,
   Settings,
-  Sparkles,
   LogOut,
   ChevronDown,
   TrendingUp,
@@ -80,10 +80,7 @@ export function DashboardShell({ user, clinic, role, children }: Props) {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader className="border-b px-4 py-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            <span className="font-semibold tracking-tight">GlowBook</span>
-          </div>
+          <BrandLogo />
           {clinic && (
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {clinic.name}
@@ -173,10 +170,7 @@ export function DashboardShell({ user, clinic, role, children }: Props) {
       <SidebarInset className="bg-surface-muted">
         <header className="flex h-14 items-center border-b border-border bg-background/80 px-4 backdrop-blur-md lg:hidden">
           <SidebarTrigger />
-          <div className="ml-3 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <span className="font-semibold">GlowBook</span>
-          </div>
+          <BrandLogo size="sm" className="ml-3" />
         </header>
         <main className="flex-1 p-6 lg:p-10">{children}</main>
       </SidebarInset>
