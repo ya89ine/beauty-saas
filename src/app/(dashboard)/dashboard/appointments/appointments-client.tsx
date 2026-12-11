@@ -61,6 +61,7 @@ import {
   updateAppointment,
   deleteAppointment,
   searchClients,
+  importGhlContact,
   getClientActivePackages,
   quickCreateClient,
   type ClientSummary,
@@ -941,14 +942,14 @@ function ClientSelector({
     if (selectedId) return
     const q = name.trim()
     if (q.length < 1) { setRemoteResults([]); setSearching(false); return }
-    if (localMatches.length >= 8) { setRemoteResults([]); setSearching(false); return }
+    if (q.length < 2 && localMatches.length > 0) { setRemoteResults([]); setSearching(false); return }
     setSearching(true)
     const t = setTimeout(async () => {
       const r = await searchClients(q)
       if (queryRef.current.trim() !== q) return
       setRemoteResults(r.clients ?? [])
       setSearching(false)
-    }, 200)
+    }, 250)
     return () => { clearTimeout(t) }
   }, [name, selectedId, localMatches.length])
 
@@ -983,10 +984,21 @@ function ClientSelector({
     if (node) node.scrollIntoView({ block: 'nearest' })
   }, [activeIndex, open])
 
+  const [importing, setImporting] = useState(false)
+  async function choose(c: ClientSummary) {
+    if (!c.id.startsWith('ghl:')) { onSelect(c); return }
+    setImporting(true)
+    const r = await importGhlContact(c.id.slice(4))
+    setImporting(false)
+    if (r.error || !r.client) { toast.error(r.error ?? 'Impossible d’ajouter cette cliente'); return }
+    onSelect(r.client)
+    toast.success(`${r.client.name} ajoutée depuis OnePercent`)
+  }
+
   function commitActive() {
     if (totalRows === 0) return
     if (activeIndex < results.length) {
-      onSelect(results[activeIndex])
+      void choose(results[activeIndex])
     } else if (onCreateNew) {
       onCreateNew()
     }
@@ -1067,8 +1079,10 @@ function ClientSelector({
       <p className={`mt-1 text-[11px] ${selectedId ? 'text-emerald-700' : 'text-muted-foreground'}`}>
         {selectedId
           ? '✓ Cliente sélectionnée'
+          : importing
+          ? 'Ajout de la cliente depuis OnePercent…'
           : searching
-          ? 'Recherche…'
+          ? 'Recherche (centre + OnePercent)…'
           : trimmed
           ? `${results.length} résultat${results.length === 1 ? '' : 's'} — ↑↓ pour naviguer, ↵ pour choisir`
           : `${clients.length} cliente${clients.length === 1 ? '' : 's'} — tapez un nom ou un numéro, ou créez une nouvelle cliente.`}
@@ -1092,7 +1106,7 @@ function ClientSelector({
                       id={`client-opt-${c.id}`}
                       data-row-index={idx}
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => { onSelect(c); setOpen(false) }}
+                      onClick={() => { void choose(c); setOpen(false) }}
                       className={`flex w-full items-start gap-2.5 px-3 py-2 text-left text-sm transition-colors ${
                         active ? 'bg-primary/10 text-foreground' : 'hover:bg-muted'
                       }`}
@@ -1103,8 +1117,13 @@ function ClientSelector({
                         {c.name.charAt(0).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <p className="truncate font-medium leading-tight">
-                          {highlightMatch(c.name, trimmed)}
+                        <p className="flex items-center gap-1.5 truncate font-medium leading-tight">
+                          <span className="truncate">{highlightMatch(c.name, trimmed)}</span>
+                          {c.source === 'onepercent' && (
+                            <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-medium text-amber-800">
+                              OnePercent
+                            </span>
+                          )}
                         </p>
                         <p className="truncate text-[11px] text-muted-foreground flex items-center gap-2">
                           {c.email && (

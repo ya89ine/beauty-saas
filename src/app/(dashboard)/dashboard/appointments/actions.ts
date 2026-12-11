@@ -5,7 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAuthorizedClinic } from '@/lib/get-clinic'
 import type { Database } from '@/types/database'
-import { pushAppointmentToGhl, pushClientToGhl, removeAppointmentFromGhl, syncSafely } from '@/lib/ghl/sync'
+import { pushAppointmentToGhl, pushClientToGhl, removeAppointmentFromGhl, syncSafely, getGhlConfig } from '@/lib/ghl/sync'
+import * as ghl from '@/lib/ghl/client'
 
 type Result = { error?: string; success?: boolean }
 type AptStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show'
@@ -39,6 +40,8 @@ export type ClientSummary = {
   name: string
   email: string | null
   phone: string | null
+  /** 'onepercent' = contact found in OnePercent, imported on selection. */
+  source?: 'onepercent'
 }
 
 // The dropdown limits the user to APPOINTMENT_DURATIONS, but the server is
@@ -112,7 +115,80 @@ export async function searchClients(query: string): Promise<{
     .limit(10)
 
   if (error) return { error: 'La recherche a échoué' }
-  return { clients: data ?? [] }
+  const local: ClientSummary[] = data ?? []
+
+  // Also look in the OnePercent contacts (leads, WhatsApp conversations…).
+  let remote: ClientSummary[] = []
+  if (safe.length >= 2) {
+    const cfg = await getGhlConfig(admin, auth.clinicId)
+    if (cfg) {
+      try {
+        const hits = await ghl.searchContacts(cfg.token, cfg.locationId, safe, 8)
+        const { data: linked } = await admin
+          .from('clients')
+          .select('ghl_contact_id, phone')
+          .eq('clinic_id', auth.clinicId)
+          .in('ghl_contact_id', hits.map((h) => h.id).concat('none'))
+        const linkedIds = new Set((linked ?? []).map((l) => l.ghl_contact_id))
+        const localPhones = new Set(local.map((c) => (c.phone ?? '').replace(/\D/g, '').slice(-9)).filter(Boolean))
+        remote = hits
+          .filter((h) => !linkedIds.has(h.id) && !(h.phone && localPhones.has(h.phone.replace(/\D/g, '').slice(-9))))
+          .map((h) => ({ id: `ghl:${h.id}`, name: h.name, phone: h.phone, email: h.email, source: 'onepercent' as const }))
+      } catch (e) {
+        console.error('[searchClients] OnePercent search failed', e)
+      }
+    }
+  }
+  return { clients: [...local, ...remote] }
+}
+
+/**
+ * Turns a OnePercent contact into a cliente of this centre (or returns the
+ * existing one with the same contact id / phone) so it can be booked.
+ */
+export async function importGhlContact(contactId: string): Promise<{ error?: string; client?: ClientSummary }> {
+  const auth = await getAuthorizedClinic()
+  if ('error' in auth) return { error: auth.error }
+  const admin = createAdminClient()
+  const cfg = await getGhlConfig(admin, auth.clinicId)
+  if (!cfg) return { error: 'OnePercent n’est pas connecté.' }
+
+  const { data: existing } = await admin
+    .from('clients')
+    .select('id, name, email, phone')
+    .eq('clinic_id', auth.clinicId)
+    .eq('ghl_contact_id', contactId)
+    .maybeSingle()
+  if (existing) return { client: existing }
+
+  const c = await ghl.getContact(cfg.token, contactId)
+  if (!c) return { error: 'Contact introuvable dans OnePercent.' }
+  const name = (c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || c.phone || 'Cliente').trim()
+  const phone = c.phone ?? null
+  const email = c.email ?? null
+
+  if (phone) {
+    const { data: byPhone } = await admin
+      .from('clients')
+      .select('id, name, email, phone')
+      .eq('clinic_id', auth.clinicId)
+      .eq('phone', phone)
+      .limit(1)
+      .maybeSingle()
+    if (byPhone) {
+      await admin.from('clients').update({ ghl_contact_id: contactId }).eq('id', byPhone.id)
+      return { client: byPhone }
+    }
+  }
+
+  const { data: created, error } = await admin
+    .from('clients')
+    .insert({ clinic_id: auth.clinicId, name, phone, email, ghl_contact_id: contactId })
+    .select('id, name, email, phone')
+    .single()
+  if (error || !created) return { error: 'Impossible d’ajouter cette cliente.' }
+  revalidatePath('/dashboard/clients')
+  return { client: created }
 }
 
 // ─── Active-package query for the appointment form ───────────────────────────
