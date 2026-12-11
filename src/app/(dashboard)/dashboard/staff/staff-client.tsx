@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, MoreHorizontal, Pencil, Trash2, UserCheck, Mail } from 'lucide-react'
+import { Plus, MoreHorizontal, Pencil, Trash2, UserCheck, Mail, KeyRound, Copy, MessageCircle } from 'lucide-react'
 
 function getInitials(name: string): string {
   return name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
@@ -15,7 +15,7 @@ const ROLE_COLORS: Record<string, { bg: string; text: string }> = {
 }
 import { toast } from 'sonner'
 import type { Staff } from '@/types/database'
-import { createStaff, updateStaff, deleteStaff } from './actions'
+import { createStaff, updateStaff, deleteStaff, createAccessLink } from './actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -59,6 +59,24 @@ export function StaffClient({ staffList }: Props) {
   const [editing, setEditing] = useState<Staff | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [access, setAccess] = useState<{ name: string; phone: string | null; link: string } | null>(null)
+
+  function handleAccessLink(s: Staff) {
+    startTransition(async () => {
+      const result = await createAccessLink(s.id)
+      if (result.error || !result.link) {
+        toast.error(result.error ?? 'Impossible de générer le lien')
+        return
+      }
+      setAccess({ name: s.name, phone: s.phone, link: result.link })
+      router.refresh()
+    })
+  }
+
+  function accessMessage(a: { name: string; link: string }) {
+    const first = a.name.split(' ')[0]
+    return `Bonjour ${first}, voici votre accès à GlowBook. Cliquez sur ce lien (valable 24 h) et choisissez votre mot de passe : ${a.link}\nEnsuite, connectez-vous ici : ${window.location.origin}/login`
+  }
 
   function openCreate() {
     setEditing(null)
@@ -198,6 +216,12 @@ export function StaffClient({ staffList }: Props) {
                           <Pencil />
                           Modifier
                         </DropdownMenuItem>
+                        {s.is_active && s.email && (
+                          <DropdownMenuItem onClick={() => handleAccessLink(s)}>
+                            <KeyRound />
+                            Envoyer un lien d’accès
+                          </DropdownMenuItem>
+                        )}
                         {s.role !== 'owner' && (
                           <>
                             <DropdownMenuSeparator />
@@ -328,6 +352,44 @@ export function StaffClient({ staffList }: Props) {
             <Button type="submit" form="staff-form" disabled={isPending}>
               {isPending ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Ajouter'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!access} onOpenChange={(o) => { if (!o) setAccess(null) }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Lien d’accès pour {access?.name}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Envoyez ce lien à {access?.name.split(' ')[0]}. En l’ouvrant, elle choisit elle-même son mot de passe.
+            Le lien fonctionne une seule fois, pendant 24 heures.
+          </p>
+          <div className="break-all rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs">{access?.link}</div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!access) return
+                navigator.clipboard.writeText(accessMessage(access)).then(() => toast.success('Message copié'))
+              }}
+            >
+              <Copy />
+              Copier le message
+            </Button>
+            {access && (
+              <Button
+                render={
+                  <a
+                    href={`https://wa.me/${(access.phone ?? '').replace(/[^0-9]/g, '').replace(/^0/, '212')}?text=${encodeURIComponent(accessMessage(access))}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
+              >
+                <MessageCircle />
+                Envoyer sur WhatsApp
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

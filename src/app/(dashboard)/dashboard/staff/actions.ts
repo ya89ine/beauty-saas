@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
+import { randomBytes } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAuthorizedClinic } from '@/lib/get-clinic'
 
@@ -161,4 +163,59 @@ export async function deleteStaff(id: string): Promise<Result> {
 
   revalidatePath('/dashboard/staff')
   return { success: true }
+}
+
+/**
+ * Creates a one-time access link for a team member (valid ~24h). Opening it
+ * logs the person in and asks them to choose their own password, so the
+ * manager never has to invent or send a password.
+ */
+export async function createAccessLink(staffId: string): Promise<{ error?: string; link?: string }> {
+  const auth = await getAuthorizedClinic({ manage: true })
+  if ('error' in auth) return { error: auth.error }
+
+  const admin = createAdminClient()
+  const { data: member } = await admin
+    .from('staff')
+    .select('id, name, email, user_id, is_active')
+    .eq('id', staffId)
+    .eq('clinic_id', auth.clinicId)
+    .maybeSingle()
+  if (!member) return { error: 'Membre introuvable' }
+  if (!member.email) return { error: "Ajoutez d'abord un email à ce membre" }
+  if (!member.is_active) return { error: 'Ce membre est désactivé' }
+
+  let userId = member.user_id
+  if (!userId) {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: member.email,
+      password: randomBytes(24).toString('base64url'),
+      email_confirm: true,
+      user_metadata: { full_name: member.name },
+    })
+    if (error || !data.user) {
+      if (error?.message?.toLowerCase().includes('already')) {
+        return { error: 'Un compte existe déjà avec cet email. Utilisez un autre email.' }
+      }
+      return { error: "Impossible de créer l'accès : " + (error?.message ?? 'erreur inconnue') }
+    }
+    userId = data.user.id
+    await admin.from('staff').update({ user_id: userId }).eq('id', member.id)
+  }
+
+  const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
+    type: 'recovery',
+    email: member.email,
+  })
+  const tokenHash = link?.properties?.hashed_token
+  if (linkErr || !tokenHash) return { error: 'Impossible de générer le lien. Réessayez.' }
+
+  const h = await headers()
+  const origin =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ||
+    `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`
+  revalidatePath('/dashboard/staff')
+  return {
+    link: `${origin}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=/reset-password`,
+  }
 }
