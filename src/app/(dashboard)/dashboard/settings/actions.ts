@@ -41,6 +41,7 @@ export async function updateClinic(
       address: (formData.get('address') as string) || null,
       timezone: (formData.get('timezone') as string) || 'Africa/Casablanca',
       booking_enabled: formData.get('booking_enabled') === 'on',
+      google_review_url: ((formData.get('google_review_url') as string) || '').trim() || null,
       opening_hours: normalizeHours(rawHours),
     })
     .eq('id', clinicId)

@@ -174,6 +174,30 @@ export function SettingsClient({ clinic, children }: Props) {
           </div>
         </div>
 
+        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <div>
+            <h2 className="font-semibold">Avis clientes</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Après chaque séance, la cliente note sa praticienne (1 à 5 étoiles). Les clientes très satisfaites
+              (4 ou 5 étoiles) sont invitées à laisser aussi un avis sur Google.
+            </p>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="google_review_url">Lien « Laisser un avis Google » de votre centre</Label>
+            <Input
+              id="google_review_url"
+              name="google_review_url"
+              type="url"
+              defaultValue={clinic.google_review_url ?? ''}
+              placeholder="https://g.page/r/…/review"
+              autoComplete="off"
+            />
+            <p className="text-xs text-muted-foreground">
+              Dans Google Business Profile : « Demander des avis » → copiez le lien. Laissez vide pour ne pas proposer Google.
+            </p>
+          </div>
+        </div>
+
         <div className="flex justify-end">
           <Button type="submit" disabled={isPending}>
             {isPending ? 'Enregistrement…' : 'Enregistrer'}
