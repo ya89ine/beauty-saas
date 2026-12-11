@@ -88,6 +88,7 @@ export async function pushAppointmentToGhl(appointmentId: string): Promise<void>
 
   if (apt.ghl_event_id) {
     try {
+      if (apt.status === 'completed') await tagLastSession(apt.id).catch((e) => console.error('[ghl-sync] tag', e))
       await ghl.updateAppointment(cfg.token, apt.ghl_event_id, body)
       return
     } catch (e) {
@@ -95,8 +96,44 @@ export async function pushAppointmentToGhl(appointmentId: string): Promise<void>
       if (!(e instanceof ghl.GhlError && e.status === 404)) throw e
     }
   }
+  if (apt.status === 'completed') await tagLastSession(apt.id).catch((e) => console.error('[ghl-sync] tag', e))
   const eventId = await ghl.createAppointment(cfg.token, body)
   await admin.from('appointments').update({ ghl_event_id: eventId }).eq('id', apt.id)
+}
+
+export const LAST_SESSION_FIELD = 'Derniere seance OnePercent'
+export const LAST_SESSION_KEY = 'derniere_seance_onepercent'
+
+/**
+ * Writes "<prestation> avec <praticienne>" on the GoHighLevel contact, so the
+ * review-request WhatsApp can say exactly which session it is about.
+ */
+export async function tagLastSession(appointmentId: string): Promise<void> {
+  const admin = createAdminClient()
+  const { data: apt } = await admin
+    .from('appointments')
+    .select('clinic_id, client_id, status, service:services(name), staff:staff(name), client:clients(is_demo, ghl_contact_id)')
+    .eq('id', appointmentId)
+    .maybeSingle()
+  if (!apt || apt.status !== 'completed' || !apt.client_id) return
+  const client = apt.client as unknown as { is_demo: boolean; ghl_contact_id: string | null } | null
+  if (!client || client.is_demo) return
+  const cfg = await getGhlConfig(admin, apt.clinic_id)
+  if (!cfg) return
+  const contactId = client.ghl_contact_id ?? (await pushClientToGhl(apt.client_id))
+  if (!contactId) return
+  const service = (apt.service as unknown as { name: string } | null)?.name
+  const staffName = (apt.staff as unknown as { name: string } | null)?.name?.trim().split(/\s+/)[0]
+  const label = [service && service !== 'Rendez-vous OnePercent' ? service : 'séance', staffName ? `avec ${staffName}` : '']
+    .filter(Boolean)
+    .join(' ')
+  try {
+    const field = await ghl.ensureContactField(cfg.token, cfg.locationId, LAST_SESSION_FIELD)
+    await ghl.setContactField(cfg.token, contactId, { id: field.id }, label)
+  } catch {
+    // Token without the custom-fields scope: write by key (field created in OnePercent).
+    await ghl.setContactField(cfg.token, contactId, { key: LAST_SESSION_KEY }, label)
+  }
 }
 
 /** Removes the mirrored event when an appointment is deleted in GlowBook. */
@@ -311,6 +348,9 @@ export async function handleGhlWebhook(
         staff_id: staffId ?? existing.staff_id,
       })
       .eq('id', existing.id)
+    if (status === 'completed' && existing.status !== 'completed') {
+      await tagLastSession(existing.id).catch((e) => console.error('[ghl-sync] tag', e))
+    }
     if (status === 'cancelled' && existing.status !== 'cancelled') {
       const tz = await clinicTimezone(admin, clinicId)
       await notifyClinic(

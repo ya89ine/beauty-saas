@@ -234,3 +234,34 @@ export function fromGhlStatus(status: string | undefined | null): 'pending' | 'c
       return 'pending'
   }
 }
+
+// ─── Contact custom fields ───────────────────────────────────────────────────
+
+type GhlCustomField = { id: string; name: string; fieldKey?: string; model?: string }
+
+/** Finds (or creates) a TEXT contact custom field by name. */
+export async function ensureContactField(token: string, locationId: string, name: string): Promise<GhlCustomField> {
+  const r = await ghlFetch<{ customFields?: GhlCustomField[] }>(token, `/locations/${locationId}/customFields`, {
+    query: { model: 'contact' },
+  })
+  const found = (r.customFields ?? []).find((f) => f.name.trim().toLowerCase() === name.toLowerCase())
+  if (found) return found
+  const c = await ghlFetch<{ customField?: GhlCustomField }>(token, `/locations/${locationId}/customFields`, {
+    method: 'POST',
+    body: { name, dataType: 'TEXT', model: 'contact', placeholder: name },
+  })
+  if (!c.customField?.id) throw new GhlError('GoHighLevel: champ personnalisé non créé', 500)
+  return c.customField
+}
+
+export async function setContactField(
+  token: string,
+  contactId: string,
+  field: { id: string } | { key: string },
+  value: string,
+): Promise<void> {
+  await ghlFetch(token, `/contacts/${contactId}`, {
+    method: 'PUT',
+    body: { customFields: [{ ...field, field_value: value }] },
+  })
+}
