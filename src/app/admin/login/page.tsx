@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
+import { BrandLogo } from '@/components/brand-logo'
 import Link from 'next/link'
-import { Sparkles } from 'lucide-react'
 import { AdminLoginForm } from './login-form'
 
 export const metadata: Metadata = { title: 'Admin sign in' }
@@ -11,8 +11,7 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
           <Link href="/" className="flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" />
-            <span className="text-xl font-semibold tracking-tight">GlowBook</span>
+            <BrandLogo size="lg" />
           </Link>
         </div>
         <div className="rounded-2xl border border-border bg-card/95 p-8 shadow-card backdrop-blur-sm">
