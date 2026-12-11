@@ -142,6 +142,31 @@ export async function searchClients(query: string): Promise<{
   return { clients: [...local, ...remote] }
 }
 
+/** Newest OnePercent leads not yet in the centre's file (shown before typing). */
+export async function recentOnePercentContacts(): Promise<ClientSummary[]> {
+  const auth = await getAuthorizedClinic()
+  if ('error' in auth) return []
+  const admin = createAdminClient()
+  const cfg = await getGhlConfig(admin, auth.clinicId)
+  if (!cfg) return []
+  try {
+    const hits = await ghl.recentContacts(cfg.token, cfg.locationId, 12)
+    const { data: linked } = await admin
+      .from('clients')
+      .select('ghl_contact_id')
+      .eq('clinic_id', auth.clinicId)
+      .in('ghl_contact_id', hits.map((h) => h.id).concat('none'))
+    const linkedIds = new Set((linked ?? []).map((l) => l.ghl_contact_id))
+    return hits
+      .filter((h) => !linkedIds.has(h.id))
+      .slice(0, 10)
+      .map((h) => ({ id: `ghl:${h.id}`, name: h.name, phone: h.phone, email: h.email, source: 'onepercent' as const }))
+  } catch (e) {
+    console.error('[recentOnePercentContacts]', e)
+    return []
+  }
+}
+
 /**
  * Turns a OnePercent contact into a cliente of this centre (or returns the
  * existing one with the same contact id / phone) so it can be booked.

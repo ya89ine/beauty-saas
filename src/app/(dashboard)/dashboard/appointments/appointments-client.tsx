@@ -62,6 +62,7 @@ import {
   deleteAppointment,
   searchClients,
   importGhlContact,
+  recentOnePercentContacts,
   getClientActivePackages,
   quickCreateClient,
   type ClientSummary,
@@ -927,21 +928,31 @@ function ClientSelector({
     if (selectedId) return []
     const seen = new Set<string>()
     const out: ClientSummary[] = []
-    for (const c of localMatches) {
-      if (!seen.has(c.id)) { seen.add(c.id); out.push(c) }
-    }
-    for (const c of remoteResults) {
+    // Empty query: newest OnePercent leads first, then the centre's clientes.
+    const ordered = trimmed ? [...localMatches, ...remoteResults] : [...remoteResults, ...localMatches]
+    for (const c of ordered) {
       if (!seen.has(c.id)) { seen.add(c.id); out.push(c) }
     }
     return out
-  }, [localMatches, remoteResults, selectedId])
+  }, [localMatches, remoteResults, selectedId, trimmed])
 
   // Debounced server-side search — only when we have a query the local list
   // doesn't already satisfy. Empty queries just show the cached list.
   useEffect(() => {
     if (selectedId) return
     const q = name.trim()
-    if (q.length < 1) { setRemoteResults([]); setSearching(false); return }
+    if (q.length < 1) {
+      // Before typing: newest OnePercent leads (loaded once per opening).
+      if (!open) return
+      let cancelled = false
+      setSearching(true)
+      recentOnePercentContacts().then((list) => {
+        if (cancelled || queryRef.current.trim()) return
+        setRemoteResults(list)
+        setSearching(false)
+      })
+      return () => { cancelled = true }
+    }
     if (q.length < 2 && localMatches.length > 0) { setRemoteResults([]); setSearching(false); return }
     setSearching(true)
     const t = setTimeout(async () => {
@@ -951,7 +962,7 @@ function ClientSelector({
       setSearching(false)
     }, 250)
     return () => { clearTimeout(t) }
-  }, [name, selectedId, localMatches.length])
+  }, [name, selectedId, localMatches.length, open])
 
   // Close dropdown on outside click.
   useEffect(() => {
