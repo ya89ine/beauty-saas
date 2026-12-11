@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { normalizeHours, toMinutes, type Weekday } from '@/lib/hours'
 import { clinicTz, zonedParts, zonedToUtc } from '@/lib/tz'
 import { pushAppointmentToGhl } from '@/lib/ghl/sync'
+import { notifyClinic, formatWhen } from '@/lib/push'
 
 const STEP_MINUTES = 30
 const MIN_NOTICE_MINUTES = 60
@@ -210,6 +211,12 @@ export async function createPublicBooking(input: {
 
   // Mirror the booking into OnePercent so its WhatsApp automations run.
   await pushAppointmentToGhl(apt.id).catch((e) => console.error('[booking] ghl push failed', e))
+  await notifyClinic(clinic.id, {
+    title: 'Nouvelle demande de rendez-vous',
+    body: `${name} · ${svc.name} · ${formatWhen(startsAt.toISOString(), clinic.timezone)}`,
+    url: '/dashboard/appointments',
+    tag: `booking-${apt.id}`,
+  })
 
   revalidatePath('/dashboard/appointments')
   return { ok: true }
