@@ -94,7 +94,7 @@ export default async function PublicBookingPage({ params }: Params) {
       </main>
 
       <footer className="pb-8 text-center text-xs text-muted-foreground">
-        Propulsé par <span className="font-medium text-foreground">GlowBook</span>
+        Propulsé par <span className="font-medium text-foreground">OnePercent</span>
       </footer>
     </div>
   )
