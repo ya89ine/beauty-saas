@@ -251,6 +251,40 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['package_payments']['Insert']>
         Relationships: []
       }
+      app_config: {
+        Row: { key: string; value: string; updated_at: string }
+        Insert: { key: string; value: string; updated_at?: string }
+        Update: Partial<Database['public']['Tables']['app_config']['Insert']>
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          clinic_id: string
+          role: string
+          staff_id: string | null
+          endpoint: string
+          p256dh: string
+          auth: string
+          user_agent: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          clinic_id: string
+          role?: string
+          staff_id?: string | null
+          endpoint: string
+          p256dh: string
+          auth: string
+          user_agent?: string | null
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['push_subscriptions']['Insert']>
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
