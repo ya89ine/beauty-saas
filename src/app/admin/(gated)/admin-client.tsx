@@ -1283,7 +1283,7 @@ function AdminHeader({
             <span className="text-sm font-bold">A</span>
           </div>
           <div className="leading-tight">
-            <p className="text-sm font-semibold tracking-tight">GlowBook Admin</p>
+            <p className="text-sm font-semibold tracking-tight">OnePercent Admin</p>
             {subtitle && (
               <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                 {subtitle}
