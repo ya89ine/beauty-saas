@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BrandLogo } from '@/components/brand-logo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Calendar, Users, Sparkles, ArrowRight, Star } from 'lucide-react'
@@ -9,10 +10,7 @@ export default function LandingPage() {
       {/* Nav */}
       <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            <span className="text-lg font-semibold tracking-tight">GlowBook</span>
-          </div>
+          <BrandLogo />
           <nav className="flex items-center gap-2">
             <Button variant="ghost" size="sm" render={<Link href="/login" />}>
               Se connecter
@@ -91,7 +89,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-border/60 px-6 py-8 text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} GlowBook. All rights reserved.
+        © {new Date().getFullYear()} OnePercent. Tous droits réservés.
       </footer>
     </div>
   )

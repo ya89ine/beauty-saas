@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'GlowBook — Beauty Center Management',
-    template: '%s | GlowBook',
+    default: 'OnePercent — Agenda des centres esthétiques',
+    template: '%s | OnePercent',
   },
   description: 'La gestion des rendez-vous pour les centres esthétiques',
 }
