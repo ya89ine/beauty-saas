@@ -75,7 +75,7 @@ export function StaffClient({ staffList }: Props) {
 
   function accessMessage(a: { name: string; link: string }) {
     const first = a.name.split(' ')[0]
-    return `Bonjour ${first}, voici votre accès à GlowBook. Cliquez sur ce lien (valable 1 heure) et choisissez votre mot de passe : ${a.link}\nEnsuite, connectez-vous ici : ${window.location.origin}/login`
+    return `Bonjour ${first}, voici votre accès à votre agenda OnePercent. Cliquez sur ce lien (valable 1 heure) et choisissez votre mot de passe : ${a.link}\nEnsuite, connectez-vous ici : ${window.location.origin}/login`
   }
 
   function openCreate() {
