@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export type ClinicRole = 'owner' | 'manager' | 'staff'
@@ -19,7 +20,7 @@ export const NO_CLINIC_ID = '00000000-0000-0000-0000-000000000000'
  * Owners are matched on clinics.owner_id; team members on an active staff
  * row linked to their auth user (staff.user_id).
  */
-export async function getMembership(userId: string): Promise<Membership | null> {
+export const getMembership = cache(async function getMembership(userId: string): Promise<Membership | null> {
   const admin = createAdminClient()
 
   const { data: owned } = await admin
@@ -66,7 +67,7 @@ export async function getMembership(userId: string): Promise<Membership | null> 
     role: member.role === 'owner' ? 'manager' : (member.role as ClinicRole),
     staffId: member.id,
   }
-}
+})
 
 /** Clinic id for page queries; NO_CLINIC_ID when the user has none. */
 export async function clinicIdFor(userId: string): Promise<string> {
