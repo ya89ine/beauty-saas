@@ -18,7 +18,7 @@ export default async function LoginPage({
       <div className="mb-7">
         <h1 className="text-2xl font-semibold tracking-tight">Bon retour</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Connectez-vous à votre espace GlowBook
+          Connectez-vous à votre espace OnePercent
         </p>
       </div>
       {error && (
