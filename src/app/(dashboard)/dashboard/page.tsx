@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { StatsCards } from '@/components/dashboard/stats-cards'
 import { UpcomingAppointments } from '@/components/dashboard/upcoming-appointments'
+import { AppInstallCard } from '@/components/dashboard/app-install-card'
 import { autoCompletePastAppointments } from './appointments/actions'
 
 export const metadata: Metadata = { title: 'Tableau de bord' }
@@ -154,6 +155,8 @@ export default async function DashboardPage() {
           Voici la journée chez {clinic.name}
         </p>
       </div>
+
+      <AppInstallCard />
 
       <StatsCards
         totalClients={totalClients ?? 0}
