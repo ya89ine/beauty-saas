@@ -228,7 +228,7 @@ function PackageDetailDialog({
               <p className="mt-1 text-xl font-bold">
                 {remainingSessions}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
-                  remaining
+                  restante{remainingSessions === 1 ? '' : 's'}
                 </span>
               </p>
               <SessionBar
